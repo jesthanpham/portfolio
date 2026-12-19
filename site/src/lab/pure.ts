@@ -128,6 +128,8 @@ function balanceMove(before: Grid | undefined, after: Grid): Debit | null {
 export const COMMENTS = {
   begin: '-- start a transaction: all of it is saved, or none of it',
   key: "-- save a unique key, so a retry can't pay twice",
+  used: '-- this key was already used, so nobody is charged again',
+  crash: '-- the app crashed halfway, so Postgres undoes everything',
   lock: '-- lock both accounts, so no other payment can use them',
   transfer: '-- record the transfer',
   history: '-- write the history: one minus, one plus',
@@ -157,7 +159,7 @@ export function commentsFor(events: LabEvent[], before: Tables | undefined): str
     const q = e.sql.replace(/\s+/g, ' ').trim();
     const s = seen[e.payment];
     if (/^BEGIN\b/i.test(q)) return [COMMENTS.begin];
-    if (/^INSERT INTO idempotency_keys\b/i.test(q)) return [COMMENTS.key];
+    if (/^INSERT INTO idempotency_keys\b/i.test(q)) return [e.tag === 'INSERT 0 0' ? COMMENTS.used : COMMENTS.key];
     if (/FOR UPDATE/i.test(q)) {
       if (s.lock) return [];
       s.lock = true;
@@ -175,17 +177,21 @@ export function commentsFor(events: LabEvent[], before: Tables | undefined): str
       return [COMMENTS.history];
     }
     if (/^UPDATE idempotency_keys\b/i.test(q)) return [COMMENTS.reply];
-    if (/^COMMIT\b/i.test(q)) return [COMMENTS.commit];
+    if (/^COMMIT\b/i.test(q)) return events.some((x) => x.kind === 'outcome' && x.payment === e.payment && x.outcome === 'replayed') ? [] : [COMMENTS.commit];
     if (/^ROLLBACK\b/i.test(q)) {
-      const out = events.slice(i + 1).find((x) => x.kind === 'outcome' && x.payment === e.payment && x.outcome === 'refused');
+      const out = events.slice(i + 1).find((x) => x.kind === 'outcome' && x.payment === e.payment);
       if (!out || out.kind !== 'outcome') return [];
+      if (out.outcome === 'crashed') return [COMMENTS.crash];
+      if (out.outcome !== 'refused') return [];
+      const payer = out.from;
+      if (out.code !== 'INSUFFICIENT_FUNDS') return [`-- refused: ${out.code ?? 'the payment is not allowed'}`];
       const acc = e.tables.accounts;
       const nm = col(acc, 'name'), b = col(acc, 'balance_minor');
-      const row = acc.rows.find((r) => r[nm] === sender);
+      const row = acc.rows.find((r) => r[nm] === payer);
       const have = row && b >= 0 ? row[b] : null;
       const code = out.code ?? 'refused';
-      if (have === null) return [`-- ${sender} cannot pay: refused, ${code}`];
-      return [`-- ${sender} has ${have} cents and needs ${out.amountMinor}: refused, ${code}`];
+      if (have === null) return [`-- ${payer} cannot pay: refused, ${code}`];
+      return [`-- ${payer} has ${have} cents and needs ${out.amountMinor}: refused, ${code}`];
     }
     return [];
   });

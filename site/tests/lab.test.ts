@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountLab, MAX_LINES, STARTING, STEP_MS, WAIT_MS } from '../src/lab/lab';
 import { commentsFor, diffGrids, highlightSql, psqlTable, tagFor } from '../src/lab/pure';
-import type { Grid, Lab, LabEvent, LabStatement, Tables } from '../src/adapters/lab-types';
+import type { Grid, Lab, LabEvent, LabStatement, Tables, TerminalActivity } from '../src/adapters/lab-types';
 
 // ---------- fixtures that follow the contract
 const SAM = '11111111-1111-4111-8111-111111111111';
@@ -37,7 +37,7 @@ const ONE: LabEvent[] = [
   st(1, 'INSERT INTO entries (account_id, amount_minor) VALUES (2, 500)', 'INSERT 0 1', world({ sam: 1500, mia: 500, keys: 1, transfers: 1, entries: [ent(SAM, '-500'), ent(MIA, '500')] }), both),
   st(1, "UPDATE idempotency_keys SET status = 'DONE'", 'UPDATE 1', world({ sam: 1500, mia: 500, keys: 1, transfers: 1, entries: [ent(SAM, '-500'), ent(MIA, '500')] }), both),
   st(1, 'COMMIT', 'COMMIT', world({ sam: 1500, mia: 500, keys: 1, transfers: 1, entries: [ent(SAM, '-500'), ent(MIA, '500')] })),
-  { kind: 'outcome', payment: 1, amountMinor: 500, outcome: 'paid', tables: world({ sam: 1500, mia: 500, keys: 1, transfers: 1, entries: [ent(SAM, '-500'), ent(MIA, '500')] }), locks: {} },
+  { kind: 'outcome', payment: 1, amountMinor: 500, from: 'Sam', outcome: 'paid', tables: world({ sam: 1500, mia: 500, keys: 1, transfers: 1, entries: [ent(SAM, '-500'), ent(MIA, '500')] }), locks: {} },
 ];
 const after1 = world({ sam: 500, mia: 1500, keys: 1, transfers: 1, entries: [ent(SAM, '-1500'), ent(MIA, '1500')] });
 const TWO: LabEvent[] = [
@@ -47,12 +47,12 @@ const TWO: LabEvent[] = [
   { kind: 'wait', payment: 2, tables: t0, locks: both },
   st(1, 'UPDATE accounts SET balance_minor = balance_minor - 1500 WHERE id = 1', 'UPDATE 1', world({ sam: 500, mia: 0 }), both),
   st(1, 'COMMIT', 'COMMIT', after1),
-  { kind: 'outcome', payment: 1, amountMinor: 1500, outcome: 'paid', tables: after1, locks: {} },
+  { kind: 'outcome', payment: 1, amountMinor: 1500, from: 'Sam', outcome: 'paid', tables: after1, locks: {} },
   st(2, 'BEGIN', 'BEGIN', after1),
   st(2, FU, 'SELECT 1', after1, { [SAM]: 2 }),
   st(2, FU2, 'SELECT 1', after1, { [SAM]: 2, [MIA]: 2 }),
   st(2, 'ROLLBACK', 'ROLLBACK', after1),
-  { kind: 'outcome', payment: 2, amountMinor: 1500, outcome: 'refused', code: 'INSUFFICIENT_FUNDS', tables: after1, locks: {} },
+  { kind: 'outcome', payment: 2, amountMinor: 1500, from: 'Sam', outcome: 'refused', code: 'INSUFFICIENT_FUNDS', tables: after1, locks: {} },
 ];
 
 // ---------- the pure parts
@@ -188,6 +188,8 @@ function setup(over: Partial<Lab> = {}, loadFn?: () => Promise<Lab>) {
     payTwice: vi.fn(async () => TWO),
     sql: vi.fn(async () => ({ ok: true, columns: ['n'], rows: [['1']], rowCount: 1, tables: t0 })),
     reset: vi.fn(async () => t0),
+    terminal: vi.fn(async () => ({ activity: [], tables: t0 })),
+    onTerminal: vi.fn(),
     ...over,
   };
   const load = vi.fn(loadFn ?? (async () => lab));
@@ -672,5 +674,71 @@ describe('leaving the tab and keeping focus', () => {
     btn('Pause').focus();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(document.activeElement).toBe(document.querySelector('.cprompt input'));
+  });
+});
+
+describe('what the terminal did', () => {
+  const end = ONE.at(-1)!.tables;
+  const paid = { kind: 'payment' as const, label: 'Sam pays Mia 500 cents', events: ONE };
+  function linked() {
+    let pending: TerminalActivity[] = [];
+    let now = t0;
+    let tell = () => {};
+    const s = setup({
+      terminal: vi.fn(async () => { const activity = pending; pending = []; return { activity, tables: now }; }),
+      onTerminal: vi.fn((fn: () => void) => { tell = fn; }),
+    });
+    return { ...s, act(a: TerminalActivity, t: Tables) { pending.push(a); now = t; tell(); } };
+  }
+  it('shows payments made before the tab was first opened, at once', async () => {
+    const { open, act, lab } = linked();
+    vi.mocked(lab.tables).mockResolvedValue(end); // the payment is already in the tables
+    act(paid, end);
+    await open();
+    expect(text()).toContain('-- from the terminal: Sam pays Mia 500 cents');
+    expect([...document.querySelectorAll('.area td.hi')].map((e) => e.textContent)).toEqual(['1500', '500']);
+    expect(text()).toContain('-- take 500 cents from Sam');
+    expect(lines().at(-1)).toBe('COMMIT');
+    expect(tabBtn('transfers').textContent).toBe('transfers 1');
+  });
+  it('waits while the visitor is in the terminal, then highlights everything that changed', async () => {
+    const { open, api, act } = linked();
+    await open();
+    api.pause();
+    act(paid, end);
+    await flush();
+    expect(text()).not.toContain('from the terminal');
+    await open();
+    expect(text().match(/from the terminal/g)).toHaveLength(1);
+    expect(selected()).toBe('accounts');
+    expect([...document.querySelectorAll('.area td.hi')].map((e) => e.textContent)).toEqual(['1500', '500']);
+  });
+  it('shows it straight away when the Database tab is already open, after finishing the run on screen', async () => {
+    const { open, act } = linked();
+    await open();
+    btn('Run two at once').click();
+    await flush();
+    act({ kind: 'sql', label: 'your SQL', sql: 'SELECT 1 AS n', result: { ok: true, columns: ['n'], rows: [['1']], rowCount: 1 } }, after1);
+    await flush();
+    const t = text();
+    expect(t.indexOf('ROLLBACK')).toBeGreaterThan(-1);
+    expect(t.indexOf('from the terminal: your SQL')).toBeGreaterThan(t.indexOf('ROLLBACK'));
+    expect(lines().at(-1)).toBe('SELECT 1');
+  });
+  it('shows terminal errors and a reset without highlights', async () => {
+    const { open, act } = linked();
+    await open();
+    act({ kind: 'sql', label: 'your SQL', sql: 'nope', result: { ok: false, columns: [], rows: [], rowCount: 0, error: 'syntax error' } }, t0);
+    await flush();
+    expect(text()).toContain('ERROR:  syntax error');
+    act({ kind: 'reset', label: 'reset the database to its starting data' }, t0);
+    await flush();
+    expect(document.querySelectorAll('.area .hi, .area .new').length).toBe(0);
+  });
+  it('explains a retry and a crash', () => {
+    const out = (outcome: 'replayed' | 'crashed'): LabEvent => ({ kind: 'outcome', payment: 1, amountMinor: 500, from: 'Sam', outcome, tables: t0, locks: {} });
+    expect(commentsFor([st(1, "INSERT INTO idempotency_keys (key) VALUES ('a') ON CONFLICT (key) DO NOTHING", 'INSERT 0 0', t0), st(1, 'COMMIT', 'COMMIT', t0), out('replayed')], t0))
+      .toEqual([['-- this key was already used, so nobody is charged again'], [], []]);
+    expect(commentsFor([st(1, 'ROLLBACK', 'ROLLBACK', t0), out('crashed')], t0)[0]).toEqual(['-- the app crashed halfway, so Postgres undoes everything']);
   });
 });

@@ -23,18 +23,28 @@ export interface LabStatement {
 export interface LabWait { kind: 'wait'; payment: 2; tables: Tables; locks: Record<string, 1 | 2> }
 export interface LabOutcome {
   kind: 'outcome';
-  payment: 1 | 2; amountMinor: number;
-  outcome: 'paid' | 'refused';
+  payment: 1 | 2; amountMinor: number; from: string;
+  outcome: 'paid' | 'refused' | 'replayed' | 'crashed';
   code?: string;
   tables: Tables;
   locks: Record<string, 1 | 2>;
 }
 export type LabEvent = LabStatement | LabWait | LabOutcome;
+/** Something the visitor did in the terminal. `label` says what, in plain words. */
+export type TerminalActivity =
+  | { kind: 'payment'; label: string; events: LabEvent[] }
+  | { kind: 'audit'; label: string; events: LabEvent[] }
+  | { kind: 'sql'; label: string; sql: string; result: SqlResult }
+  | { kind: 'reset'; label: string };
 export interface Lab {
+  /** What the terminal did since the last call, oldest first, and the tables now. */
+  terminal(): Promise<{ activity: TerminalActivity[]; tables: Tables }>;
+  /** Called whenever the terminal does something new. */
+  onTerminal(fn: () => void): void;
   tables(): Promise<Tables>;
   /** Sam -> Mia 500 on the current data. */
   payOnce(): Promise<LabEvent[]>;
-  /** Fresh database, then two Sam -> Mia payments of 1500. */
+  /** Two payments on the current data, from whoever has more: an amount that fits once but not twice. */
   payTwice(): Promise<LabEvent[]>;
   /** One statement typed by the visitor, same limits as the terminal's `bank sql`. */
   sql(text: string): Promise<SqlResult & { tables: Tables }>;

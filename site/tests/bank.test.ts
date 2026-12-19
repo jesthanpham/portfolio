@@ -13,7 +13,7 @@ function setup(load: () => Promise<Bank>) {
     wait: async () => {},
     sink: { add: (c, x) => void lines.push([c, x]), clear: () => {} },
   });
-  const run = async (c: string) => { lines.length = 0; await t.run(c); return lines.filter((l) => l[0] !== 'ps' && !l[1].startsWith('Starting a Postgres')); };
+  const run = async (c: string) => { lines.length = 0; await t.run(c); return lines.filter((l) => l[0] !== 'ps' && !l[1].startsWith('Opening the Postgres')); };
   return { run, lines };
 }
 /** A stub bank that records pay requests and can be overridden. */
@@ -29,7 +29,7 @@ describe('bank command', () => {
     const { load } = await spy();
     const { run, lines } = setup(load);
     await run('bank');
-    expect(lines[1]).toEqual(['dim', 'Starting a Postgres database in your browser...']);
+    expect(lines[1]).toEqual(['dim', 'Opening the Postgres database in your browser...']);
     expect(lines.slice(2)).toEqual([['', 'Sam $20.00   Mia $0.00'], ['dim', 'Try: bank pay sam mia 5']]);
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { createLab } from '../src'
+import { createDatabase, createLab } from '../src'
+import { onceNotTwice } from '../src/lab'
 import type { Lab, LabEvent, LabStatement, Tables } from '../src'
 
 const stmts = (ev: LabEvent[]) => ev.filter((e): e is LabStatement => e.kind === 'statement')
@@ -165,13 +166,20 @@ describe('payOnce', () => {
     expect(balances((await lab.tables()))).toMatchObject({ Sam: 0, Mia: 2000 })
   })
 
-  it('payTwice after payOnce starts fresh', async () => {
+  it('payTwice runs on the data as it is, with an amount that fits once', async () => {
     const lab = await createLab()
-    await lab.payOnce()
+    for (let i = 0; i < 3; i++) await lab.payOnce() // Sam 500, Mia 1500
     const ev = await lab.payTwice()
     expect(tags(ev)).toEqual(TWICE_TAGS)
-    expect(balances(stmts(ev)[0].tables).Sam).toBe(2000)
-    expect(balances(stmts(ev).at(-1)!.tables)).toMatchObject({ Sam: 500, Mia: 1500 })
+    expect(ev.at(-1)).toMatchObject({ from: 'Mia', amountMinor: 1100, code: 'INSUFFICIENT_FUNDS' })
+    expect(balances(ev.at(-1)!.tables)).toMatchObject({ Sam: 1600, Mia: 400 })
+    for (let i = 0; i < 4; i++) expect(tags(await lab.payTwice())).toEqual(TWICE_TAGS)
+  })
+  it('picks an amount that can be paid once but never twice', () => {
+    for (let n = 1; n < 3000; n++) {
+      const a = onceNotTwice(n)
+      expect(a >= 1 && a <= n && a * 2 > n).toBe(true)
+    }
   })
 })
 
@@ -251,12 +259,13 @@ describe('damaged data', () => {
     await lab.sql('DROP TABLE entries CASCADE')
     await expect(lab.payOnce()).rejects.toThrow(/could not run/)
   })
-  it('payOnce rejects when the data cannot be paid, and payTwice still works on a fresh database', async () => {
+  it('both runs reject when the data cannot be paid, and work again after a reset', async () => {
     const lab = await createLab()
     await lab.sql('DROP TABLE accounts CASCADE')
     await expect(lab.payOnce()).rejects.toThrow(/could not run/)
-    const ev = await lab.payTwice()
-    expect(tags(ev)).toEqual(TWICE_TAGS)
+    await expect(lab.payTwice()).rejects.toThrow(/Press Reset/)
+    await lab.reset()
+    expect(tags(await lab.payTwice())).toEqual(TWICE_TAGS)
   })
 })
 
@@ -291,5 +300,42 @@ describe('concurrency', () => {
     expect(x.status).toBe('rejected')
     expect(y.status).toBe('fulfilled')
     expect(tags(await lab.payOnce())).toEqual(ONCE_TAGS)
+  })
+})
+
+describe('one database for the terminal and the Database tab', () => {
+  it('each sees what the other did', async () => {
+    const { bank, lab } = await createDatabase()
+    await bank.pay({ from: 'sam', to: 'mia', amountMinor: 700, idempotencyKey: 'a' })
+    expect(balances(await lab.tables())).toMatchObject({ Sam: 1300, Mia: 700 })
+    await lab.payOnce()
+    expect(await bank.balances()).toEqual({ sam: 800, mia: 1200 })
+    await lab.reset()
+    expect(await bank.balances()).toEqual({ sam: 2000, mia: 0 })
+  })
+  it('hands over what the terminal ran, once, in order', async () => {
+    const { bank, lab } = await createDatabase()
+    let calls = 0
+    lab.onTerminal(() => { calls++ })
+    await bank.balances()
+    await bank.pay({ from: 'sam', to: 'mia', amountMinor: 500, idempotencyKey: 'a' })
+    await bank.pay({ from: 'sam', to: 'mia', amountMinor: 500, idempotencyKey: 'a' })
+    await bank.pay({ from: 'sam', to: 'mia', amountMinor: 500, idempotencyKey: 'b', crash: true })
+    await bank.pay({ from: 'mia', to: 'sam', amountMinor: 900, idempotencyKey: 'c' })
+    await bank.sql('SELECT 1 AS n')
+    await bank.audit()
+    await bank.reset()
+    const { activity, tables } = await lab.terminal()
+    expect(calls).toBe(7)
+    expect(activity.map((a) => a.kind)).toEqual(['payment', 'payment', 'payment', 'payment', 'sql', 'audit', 'reset'])
+    const ev = activity.map((a) => ('events' in a ? a.events : []))
+    expect(tags(ev[0])).toEqual(ONCE_TAGS)
+    expect(tags(ev[1])).toEqual(['1:BEGIN', '1:INSERT 0 0', '1:SELECT 1', '1:COMMIT', 'outcome:1:replayed'])
+    expect(tags(ev[2])).toEqual(['1:BEGIN', '1:INSERT 0 1', '1:SELECT 1', '1:SELECT 1', '1:INSERT 0 1', '1:UPDATE 1', '1:ROLLBACK', 'outcome:1:crashed'])
+    expect(balances(ev[2].at(-3)!.tables)).toMatchObject({ Sam: 1000, Mia: 500 }) // money gone halfway
+    expect(balances(ev[2].at(-1)!.tables)).toMatchObject({ Sam: 1500, Mia: 500 }) // and back
+    expect(ev[3].at(-1)).toMatchObject({ from: 'Mia', outcome: 'refused', code: 'INSUFFICIENT_FUNDS' })
+    expect(balances(tables)).toMatchObject({ Sam: 2000, Mia: 0 })
+    expect((await lab.terminal()).activity).toEqual([])
   })
 })

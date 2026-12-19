@@ -1,5 +1,6 @@
 import './lab.css';
-import type { Grid, Lab, LabEvent, TableName, Tables } from '../adapters/lab-types';
+import type { Grid, Lab, LabEvent, TableName, Tables, TerminalActivity } from '../adapters/lab-types';
+import type { SqlResult } from '../adapters/bank-types';
 import { History } from '../terminal/history';
 import { tabTarget } from '../tabs';
 import { cellKey, changed, commentsFor, diffTables, highlightSql, isNumeric, psqlTable, TABLE_NAMES, tagFor } from './pure';
@@ -8,7 +9,7 @@ import type { GridDiff, Tok } from './pure';
 export const STEP_MS = 900;
 export const WAIT_MS = 2500;
 export const MAX_LINES = 400;
-export const STARTING = 'Starting a Postgres database in your browser...';
+export const STARTING = 'Opening the Postgres database in your browser...';
 const HINT = 'SELECT * FROM accounts;';
 const PROMPT = 'ledger=#';
 const PADLOCK = '\u{1F512}';
@@ -346,8 +347,9 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     play(await lab!.payOnce(), before);
   }));
   two.addEventListener('click', () => act(async () => {
+    const before = tables;
     const evs = await lab!.payTwice();
-    play(evs, evs[0]?.tables); // the database starts fresh, so the first statement is the baseline
+    play(evs, before);
   }));
   reset.addEventListener('click', () => act(async () => {
     const t = await lab!.reset();
@@ -356,24 +358,69 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     say('Database reset');
   }));
 
+  /** Prints what a typed statement returned; gives back a short summary for screen readers. */
+  function printResult(text: string, r: SqlResult): string {
+    if (!r.ok) {
+      const error = r.error ?? 'the statement failed';
+      printText(`ERROR:  ${error}`, 'bad');
+      return `Error: ${error}`;
+    }
+    printGrid({ columns: r.columns, rows: r.rows });
+    const tag = tagFor(text, r.rowCount);
+    add([tag], 'tag');
+    return tag;
+  }
+
+  function printActivity(a: TerminalActivity) {
+    add([`-- from the terminal: ${a.label}`], 'cmt from');
+    if (a.kind === 'reset') {
+      tables = empty(); // the rows before it are gone, so nothing to compare with
+    } else if (a.kind === 'sql') {
+      printSql(a.sql, span(PROMPT + ' ', 'dim'), PROMPT.length + 1);
+      printResult(a.sql, a.result);
+    } else {
+      const comments = a.kind === 'payment' ? commentsFor(a.events, tables) : [];
+      a.events.forEach((ev, i) => printItem({ ev, comments: comments[i] ?? [] }));
+    }
+  }
+
+  /** Shows what the terminal did since the visitor last looked, at once, and highlights everything it changed. */
+  async function catchUp() {
+    if (!lab || away) return;
+    const { activity, tables: now } = await lab.terminal();
+    if (!activity.length) return;
+    flush();
+    twoPayments = false;
+    picked = false;
+    stick = true;
+    // On the first look the tables already hold the changes, so compare with the first statement the terminal ran.
+    const first = activity[0];
+    const start = 'events' in first && first.events.length ? first.events[0].tables : tables;
+    const before = activity.some((a) => a.kind === 'reset') ? undefined : start;
+    activity.forEach(printActivity);
+    picked = false;
+    apply(now, {}, before);
+    if (changed(hi.accounts)) show('accounts', false);
+    say(activity.length === 1 ? `From the terminal: ${activity[0].label}` : `${activity.length} things from the terminal`);
+  }
+  const queueCatchUp = () => {
+    work = work.then(catchUp).catch((e) => void add([`Something went wrong: ${errText(e)}`], 'bad'));
+  };
+
   async function runSql(text: string) {
     flush();
     picked = false;
     stick = true;
-    add([span(PROMPT + ' ', 'dim'), ...highlightSql(text).map((t) => (t.cls ? span(t.text, 'k-' + t.cls) : t.text))], 'sql');
+    printSql(text, span(PROMPT + ' ', 'dim'), PROMPT.length + 1);
     try {
       const r = await lab!.sql(text);
       if (!r.ok) {
         hi = noDiff();
         renderTable();
-        printText(`ERROR:  ${r.error ?? 'the statement failed'}`, 'bad');
-        say(`Error: ${r.error ?? 'the statement failed'}`);
+        say(printResult(text, r));
         return;
       }
-      printGrid({ columns: r.columns, rows: r.rows });
-      const tag = tagFor(text, r.rowCount);
-      add([tag], 'tag');
-      say(tag);
+      say(printResult(text, r));
       apply(r.tables, locks);
     } catch (e) {
       printText(`ERROR:  ${errText(e)}`, 'bad');
@@ -424,6 +471,8 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
       lab = l;
       apply(t, {}, undefined);
       setBusy(false);
+      l.onTerminal(queueCatchUp);
+      queueCatchUp(); // the terminal may have been used first
     } catch (e) {
       const retry = el('button', 'retry', 'Retry');
       retry.type = 'button';
@@ -445,6 +494,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
         started = true;
         void start();
       }
+      else queueCatchUp();
       if (stick) log.scrollTop = log.scrollHeight;
     },
     pause() {

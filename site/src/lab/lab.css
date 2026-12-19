@@ -34,6 +34,7 @@
 .lab .ln{white-space:pre-wrap;overflow-wrap:anywhere;animation:line .18s ease-out}
 .lab .ln.tbl{white-space:pre;overflow-wrap:normal}
 .lab .dim,.lab .cmt{color:#a9a9ac}
+.lab .from{margin-top:.5em;color:#f2f2f2}
 .lab .bad{color:#ff8b80}
 .lab .retry{display:inline;text-decoration:underline;color:#f2f2f2}
 .lab .k-kw{color:#c9a7ff}

@@ -17,13 +17,12 @@ function table(columns: string[], rows: string[][]): string {
 export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: () => string = () => crypto.randomUUID()): Command {
   let bank: Bank | null = null;
   let lastPay: PayRequest | null = null;
-  let known: Balances | null = null;
 
   const showBalances = (ctx: Ctx, b: Balances) => void ctx.print(balLine(b));
 
   async function ensure(ctx: Ctx): Promise<Bank | null> {
     if (bank) return bank;
-    void ctx.print('Starting a Postgres database in your browser...', 'dim', 0);
+    void ctx.print('Opening the Postgres database in your browser...', 'dim', 0);
     try {
       bank = await load();
       return bank;
@@ -35,9 +34,8 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
 
   async function pay(b: Bank, req: PayRequest, show: boolean, ctx: Ctx) {
     lastPay = { from: req.from, to: req.to, amountMinor: req.amountMinor, idempotencyKey: req.idempotencyKey };
-    const before = known ?? (req.crash ? await b.balances() : null);
+    const before = req.crash ? await b.balances() : null;
     const res: PayResult = await b.pay(req);
-    known = res.balances;
     if (show && res.trace.length) void ctx.print(res.trace.join('\n'), 'dim pre');
     switch (res.outcome) {
       case 'paid':
@@ -100,8 +98,7 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
       if (!b) return;
       switch (sub) {
         case undefined:
-          known = await b.balances();
-          showBalances(ctx, known);
+          showBalances(ctx, await b.balances());
           void ctx.print('Try: bank pay sam mia 5', 'dim');
           break;
         case 'pay':
@@ -118,12 +115,10 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
         }
         case 'reset':
           lastPay = null;
-          known = await b.reset();
-          showBalances(ctx, known);
+          showBalances(ctx, await b.reset());
           break;
         case 'sql': {
           const r = await b.sql(rest.join(' '));
-          known = null; // the statement may have changed the balances
           if (!r.ok) {
             void ctx.print(r.error ?? 'The statement failed.', 'bad');
             // Only when the ledger's own append-only trigger refused the statement.

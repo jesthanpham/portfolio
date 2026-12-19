@@ -40,7 +40,10 @@ export async function createBank(): Promise<Bank> {
   };
 }
 
-// The database demo needs the real engine; the stand-in has none, so it fails and the demo shows its error message.
-export async function createLab(): Promise<Lab> {
-  throw new Error('The stand-in bank has no database demo.');
+// The Database tab needs the real engine; the stand-in has none, so the tab shows its error message.
+export async function createDatabase(): Promise<{ bank: Bank; lab: Lab }> {
+  return {
+    bank: await createBank(),
+    get lab(): Lab { throw new Error('The stand-in bank has no Database tab.'); },
+  };
 }

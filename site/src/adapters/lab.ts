@@ -1,7 +1,4 @@
-import type { Lab } from './lab-types';
+import { getDatabase } from './database';
 
-/** Loads Postgres and starts a fresh demo database. The caller keeps it, and asks again if it breaks. */
-export async function getLab(): Promise<Lab> {
-  const m = await import('bank-web');
-  return m.createLab();
-}
+/** The Database tab's side of the shared database. */
+export const getLab = async () => (await getDatabase()).lab;

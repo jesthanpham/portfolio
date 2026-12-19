@@ -4,6 +4,13 @@ The Mac window has two tabs: Terminal and Database. The Database tab shows the l
 tables as stored, every query a payment runs, and what Postgres answered. An earlier version with cards and big sentences was
 rejected by the owner: "the point was for the database to be transparent with sql queries and values".
 
+## One database, two tabs
+The terminal's `bank` commands and the Database tab use the same database (`createDatabase()` in `bank-web/src/index.ts`, `store.ts`).
+What the terminal runs is recorded the same way and printed in the Database tab the next time it is open, at once, under
+`-- from the terminal: Sam pays Mia 500 cents`, with every changed value highlighted. `bank` shows what the Database tab did.
+Reset in either tab resets both. "Run two at once" uses the data as it is: whoever has more pays an amount that fits once, not twice.
+The types in `bank-web/src/record.ts` and `lab.ts` are the current contract; the block below is the first version.
+
 ## Rules
 - Show real names and raw values: `balance_minor` 2000, not "$20.00". No cards, captions, slogans or invented text in the results.
 - Never fake a result. Every statement, command tag, row and table value comes from the run.
@@ -34,7 +41,7 @@ export type LabEvent = LabStatement | LabWait | LabOutcome
 export interface Lab {
   tables(): Promise<Tables>
   payOnce(): Promise<LabEvent[]>    // Sam -> Mia 500 on the current data
-  payTwice(): Promise<LabEvent[]>   // fresh database, then two Sam -> Mia payments of 1500
+  payTwice(): Promise<LabEvent[]>   // two payments on the current data, see above
   sql(text: string): Promise<SqlResult & { tables: Tables }>  // one statement typed by the visitor, same limits as the terminal's `bank sql`
   reset(): Promise<Tables>
 }

@@ -1,31 +1,11 @@
-import { PGlite } from '@electric-sql/pglite'
-import V1 from '../vendor/migrations/V1__ledger.sql?raw'
-import V2 from '../vendor/migrations/V2__reconciliation.sql?raw'
-import type { AuditResult, Balances, Bank, Name, PayRequest, PayResult, SqlResult } from './types'
-import {
-  ApiException, CrashSignal, Session, createAccount, deposit, hash, integrity, runIdempotent, transfer,
-} from './ledger'
+import type { AuditResult, Balances, Bank, Name, PayRequest, PayResult } from './types'
+import { ApiException, CrashSignal, Session, hash, integrity, runIdempotent, transfer } from './ledger'
+import { recorder } from './record'
+import { runVisitorSql } from './store'
+import type { Ids, Store } from './store'
 
 const NAMES: Name[] = ['sam', 'mia']
 const MAX_AMOUNT = 100000
-export const MAX_SQL_CHARS = 2000
-export const MAX_ROWS = 50
-
-interface Ids { sam: string; mia: string }
-
-export async function start(): Promise<{ db: PGlite; ids: Ids }> {
-  const db = new PGlite() // in memory
-  // The ledger's own migrations, unmodified. If a statement fails this throws Postgres's own error.
-  await db.exec(V1)
-  await db.exec(V2)
-  const s = new Session(db, [])
-  const ids: Ids = { sam: await createAccount(s, 'Sam', 'CAD'), mia: await createAccount(s, 'Mia', 'CAD') }
-  // Seed through the ported deposit path, with an idempotency key like any other money request.
-  await runIdempotent(s, 'seed-deposit-sam', hash('deposit', ids.sam, 2000, 'CAD'), async () => ({
-    status: 201, body: await deposit(s, ids.sam, 2000, 'CAD'),
-  }))
-  return { db, ids }
-}
 
 const dollars = (c: number) => `$${(c / 100).toFixed(2)}`
 const cap = (n: Name) => n[0].toUpperCase() + n.slice(1)
@@ -36,13 +16,6 @@ async function readBalances(s: Session, ids: Ids): Promise<Balances> {
   const by = new Map(rows.map((r) => [r.id, Number(r.balance_minor)]))
   if (!by.has(ids.sam) || !by.has(ids.mia)) throw new Error('An account row is missing from this database. Try: bank reset')
   return { sam: by.get(ids.sam)!, mia: by.get(ids.mia)! }
-}
-
-export function cell(v: unknown): string {
-  if (v === null || v === undefined) return 'NULL'
-  if (v instanceof Date) return v.toISOString()
-  if (typeof v === 'object') return JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x))
-  return String(v)
 }
 
 function validate(req: PayRequest): string | null {
@@ -56,52 +29,26 @@ function validate(req: PayRequest): string | null {
   return null
 }
 
-/** Runs one statement typed by the visitor, with the terminal's limits. Never leaves a transaction open. */
-export async function runVisitorSql(db: PGlite, text: string): Promise<SqlResult> {
-  const fail = (error: string): SqlResult => ({ ok: false, columns: [], rows: [], rowCount: 0, error })
-  if (typeof text !== 'string' || text.trim() === '') return fail('Type one SQL statement.')
-  if (text.length > MAX_SQL_CHARS) return fail(`That statement is too long (${MAX_SQL_CHARS} characters at most).`)
-  try {
-    const r = await db.query<unknown[]>(text, [], { rowMode: 'array' })
-    const columns = r.fields.map((f) => f.name)
-    const rows = r.rows.slice(0, MAX_ROWS).map((row) => row.map(cell))
-    const rowCount = columns.length > 0 ? r.rows.length : (r.affectedRows ?? 0)
-    return { ok: true, columns, rows, rowCount }
-  } catch (e) {
-    const msg = (e as Error).message
-    if (/multiple commands/i.test(msg)) return fail('Only one statement at a time, please.')
-    return fail(msg)
-  } finally {
-    // Never leave a transaction open (a lone BEGIN, or a failure inside one).
-    await db.query('ROLLBACK').catch(() => {})
-  }
-}
-
-export async function createBank(): Promise<Bank> {
-  let state = await start()
-  let queue: Promise<unknown> = Promise.resolve()
-  // One queue: every call waits for the previous one, so statements never interleave on the connection.
-  const serial = <T>(fn: () => Promise<T>): Promise<T> => {
-    const next = queue.then(fn, fn)
-    queue = next.catch(() => {})
-    return next
-  }
-
+/** The terminal's bank, on the shared database. */
+export function bankOn(store: Store): Bank {
   async function payNow(req: PayRequest): Promise<PayResult> {
     const trace: string[] = []
-    const s = new Session(state.db, trace)
+    const plain = new Session(store.db, trace) // for the page's own reads, which the Database tab doesn't show
     const invalid = validate(req)
     if (invalid) {
-      const balances = await readBalances(new Session(state.db, []), state.ids)
+      const balances = await readBalances(new Session(store.db, []), store.ids)
       return { outcome: 'refused', code: 'VALIDATION_FAILED', message: invalid, balances, trace }
     }
 
-    const fromId = state.ids[req.from], toId = state.ids[req.to]
+    const fromId = store.ids[req.from], toId = store.ids[req.to]
     const amount = req.amountMinor
+    const rec = recorder(store.db, false)
+    const s = new Session(store.db, trace, rec.observer)
+    const label = `${cap(req.from)} pays ${cap(req.to)} ${amount} cents${req.crash ? ', and the app crashes halfway' : ''}`
     let mid: Balances | undefined
     const hooks = req.crash ? {
       afterDebit: async () => {
-        mid = await readBalances(s, state.ids) // read inside the transaction: debit written, credit not
+        mid = await readBalances(plain, store.ids) // read inside the transaction: debit written, credit not
         throw new CrashSignal()
       },
     } : {}
@@ -124,22 +71,32 @@ export async function createBank(): Promise<Bank> {
         result = { outcome: 'refused', code: 'INTERNAL_ERROR', message: `Unexpected error: ${(e as Error).message}` }
       }
     }
-    const balances = await readBalances(s, state.ids)
+    await rec.outcome(1, amount, cap(req.from), result.outcome, result.code)
+    store.note({ kind: 'payment', label, events: rec.events })
+    const balances = await readBalances(plain, store.ids)
     return { ...result, balances, trace }
   }
 
-  const sqlNow = (text: string) => runVisitorSql(state.db, text)
+  async function auditNow(): Promise<AuditResult> {
+    const rec = recorder(store.db, false)
+    const result = await integrity(new Session(store.db, [], rec.observer))
+    store.note({ kind: 'audit', label: 'check that every cent adds up', events: rec.events })
+    return result
+  }
 
   return {
-    balances: () => serial(() => readBalances(new Session(state.db, []), state.ids)),
-    pay: (req) => serial(() => payNow(req)),
-    audit: (): Promise<AuditResult> => serial(() => integrity(new Session(state.db, []))),
-    sql: (text) => serial(() => sqlNow(text)),
-    reset: () => serial(async () => {
-      const old = state.db
-      state = await start()
-      await old.close().catch(() => {})
-      return readBalances(new Session(state.db, []), state.ids)
+    balances: () => store.serial(() => readBalances(new Session(store.db, []), store.ids)),
+    pay: (req) => store.serial(() => payNow(req)),
+    audit: () => store.serial(auditNow),
+    sql: (text) => store.serial(async () => {
+      const result = await runVisitorSql(store.db, text)
+      store.note({ kind: 'sql', label: 'your SQL', sql: text, result })
+      return result
+    }),
+    reset: () => store.serial(async () => {
+      await store.fresh()
+      store.note({ kind: 'reset', label: 'reset the database to its starting data' })
+      return readBalances(new Session(store.db, []), store.ids)
     }),
   }
 }
