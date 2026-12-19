@@ -1,7 +1,9 @@
 import { SAMPLE_FILES } from '../adapters/qpc';
 import type { Command } from '../terminal/types';
 
-const HELP: [string, string][] = [
+const HELP: [string, string, string?][] = [
+  ['about me', 'who I am and what I\u2019m looking for', 'fun'],
+  ['mocha me', 'see a random photo of my dog, Mocha', 'fun'],
   ['bank', 'show Sam and Mia\u2019s balances'],
   ['bank pay sam mia 5', 'move fake money (add --crash or --show)'],
   ['bank retry', 'send the same payment again'],
@@ -18,7 +20,7 @@ export const help: Command = {
   name: 'help',
   async run(_a, ctx) {
     const w = Math.max(...HELP.map(([c]) => c.length)) + 2;
-    for (const [c, d] of HELP) void ctx.print(c.padEnd(w) + d);
+    for (const [c, d, cls] of HELP) void ctx.print(c.padEnd(w) + d, cls);
   },
 };
 

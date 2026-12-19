@@ -1,0 +1,82 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { about } from '../src/commands/about';
+import { createMochaCommand, MOCHA_PHOTOS } from '../src/commands/mocha';
+import { createRegistry } from '../src/commands';
+import { Terminal } from '../src/terminal/terminal';
+import { Registry } from '../src/terminal/registry';
+
+async function run(registry: Registry, ...lines: string[]) {
+  const out: string[] = [];
+  const t = new Terminal({
+    registry,
+    prompt: () => '% ',
+    wait: async () => {},
+    sink: { add: (_c, text) => void out.push(text), clear: () => void (out.length = 0) },
+  });
+  for (const l of lines) await t.run(l);
+  return out.join('\n');
+}
+
+describe('about', () => {
+  it('says who Benz is, the clubs, and the roles wanted', async () => {
+    const text = await run(new Registry().register(about), 'about me');
+    for (const s of ['Benz Pham', 'Carleton AI Society', 'ACAC', 'Software engineering', 'data engineering', 'summer 2027', 'benefit society'])
+      expect(text).toContain(s);
+    expect(text).not.toContain('mocha me');
+  });
+});
+
+describe('mocha me', () => {
+  it('has 22 photos and every file exists', () => {
+    expect(new Set(MOCHA_PHOTOS).size).toBe(22);
+    for (const p of MOCHA_PHOTOS) expect(existsSync(`public${p}`), p).toBe(true);
+  });
+  it('shows a photo and never the same one twice in a row', async () => {
+    const shown: string[] = [];
+    const reg = new Registry().register(createMochaCommand(async (src) => void shown.push(src)));
+    await run(reg, ...Array(200).fill('mocha me'));
+    expect(shown).toHaveLength(200);
+    shown.forEach((s, i) => {
+      expect(MOCHA_PHOTOS).toContain(s);
+      if (i) expect(s).not.toBe(shown[i - 1]);
+    });
+  });
+  it('can reach every photo, first and last included', async () => {
+    for (const [r, want] of [[0, MOCHA_PHOTOS[0]], [0.9999, MOCHA_PHOTOS[21]]] as const) {
+      const shown: string[] = [];
+      await run(new Registry().register(createMochaCommand(async (s) => void shown.push(s), () => r)), 'mocha me');
+      expect(shown).toEqual([want]);
+    }
+  });
+  it('works with a capital M and points other input to mocha me', async () => {
+    const shown: string[] = [];
+    const reg = new Registry().register(createMochaCommand(async (s) => void shown.push(s)));
+    await run(reg, 'Mocha Me');
+    expect(shown).toHaveLength(1);
+    expect(await run(reg, 'mocha')).toContain('Try: mocha me');
+    expect(shown).toHaveLength(1);
+  });
+  it('says so when the photo cannot load', async () => {
+    const reg = new Registry().register(createMochaCommand(async () => { throw new Error('offline'); }));
+    expect(await run(reg, 'mocha me')).toContain('could not load');
+  });
+});
+
+it('help lists both commands', async () => {
+  const text = await run(createRegistry(), 'help');
+  expect(text).toContain('about me');
+  expect(text).toContain('mocha me');
+});
+
+it('help colors only the two fun commands', async () => {
+  const fun: string[] = [];
+  const t = new Terminal({
+    registry: createRegistry(),
+    prompt: () => '% ',
+    wait: async () => {},
+    sink: { add: (c, text) => void (c === 'fun' && fun.push(text)), clear: () => {} },
+  });
+  await t.run('help');
+  expect(fun.map((l) => l.split(/ {2,}/)[0])).toEqual(['about me', 'mocha me']);
+});

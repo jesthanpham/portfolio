@@ -8,6 +8,9 @@ const el = (t: string, c?: string, x?: string) => {
   return e;
 };
 
+const HINTS = ['type help', 'type about me', 'type mocha me'];
+const HINT_MS = 2500;
+
 /** Wires the terminal markup (#term, #log, #prompt, #inp, #mirror) to a Terminal. */
 export function mountTerminal(registry: Registry) {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,11 +31,12 @@ export function mountTerminal(registry: Registry) {
     },
   });
 
+  let hint = 0;
   // Draws the text, a block cursor and the placeholder hint.
   function draw() {
     const v = inp.value, i = Math.min(inp.selectionStart ?? v.length, v.length);
     mirror.replaceChildren(v.slice(0, i), el('span', 'cur', v[i] || '\u00a0'), v.slice(i + 1));
-    if (!v) mirror.append(el('span', 'hint', 'type help'));
+    if (!v) mirror.append(el('span', 'hint', HINTS[hint]));
   }
   for (const e of ['input', 'keyup', 'click', 'select', 'focus']) inp.addEventListener(e, draw);
 
@@ -94,6 +98,14 @@ export function mountTerminal(registry: Registry) {
       if (r.top < 0 || r.bottom > innerHeight) pr.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     }),
   );
+
+  // The hint takes turns between the commands worth trying. It stays still for visitors who prefer reduced motion.
+  if (!calm) {
+    setInterval(() => {
+      hint = (hint + 1) % HINTS.length;
+      if (!inp.value) draw();
+    }, HINT_MS);
+  }
 
   draw();
   return { type, run: (c: string) => t.run(c), terminal: t };

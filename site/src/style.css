@@ -45,7 +45,7 @@ h1,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 .chips button:active{transform:scale(.96)}
 .more li a{transition:translate .2s}.more li a:hover{translate:3px 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.good{color:#7ee2a0}.bad{color:#ff8b80}.dim{color:#a9a9ac}
+.good{color:#7ee2a0}.bad{color:#ff8b80}.dim{color:#a9a9ac}.fun{color:#ffcf5c;font-weight:600}
 
 .try{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px;margin-top:36px}
 .try h2{font-size:21px;font-weight:560;letter-spacing:-.01em}
@@ -63,9 +63,16 @@ h1,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 .more li p{color:#525a5f;grid-column:1}
 .more li a{grid-row:1/3;grid-column:2;align-self:center;font-weight:500;padding:8px 0}
 
+/* the photo that `mocha me` opens */
+.photo{margin:auto;padding:0;border:0;background:none;max-width:none;max-height:none;overflow:visible;cursor:pointer}
+.photo::backdrop{background:rgba(0,0,0,.72)}
+.photo img{display:block;max-width:min(92vw,900px);max-height:80vh;max-height:80dvh;border-radius:11px}
+.photo button{display:block;margin:14px auto 0;padding:9px 18px;border-radius:9px;background:#fff;color:#15181a;font-weight:500}
+.photo button:focus-visible{outline-color:#fff}
+.photo[open]{animation:open .25s cubic-bezier(.2,.8,.2,1)}
+
 .contact{margin-top:104px}
-.contact h2{font-weight:520;font-size:32px;line-height:1.2;letter-spacing:-.018em}
-.contact>p{color:#525a5f;margin:8px 0 24px;max-width:52ch}
+.contact h2{font-weight:520;font-size:32px;line-height:1.2;letter-spacing:-.018em;margin-bottom:16px}
 .contact dl div{display:grid;grid-template-columns:110px 1fr;padding:6px 0}
 .contact dt{color:#525a5f}
 .contact dd{font-weight:500;overflow-wrap:anywhere}

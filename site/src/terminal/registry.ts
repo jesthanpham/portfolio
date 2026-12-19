@@ -7,7 +7,7 @@ export class Registry {
     return this;
   }
   get(name: string): Command | undefined {
-    return this.map.get(name);
+    return this.map.get(name.toLowerCase());
   }
   names(): string[] {
     return [...this.map.keys()];
