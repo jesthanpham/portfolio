@@ -1,143 +1,295 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createLab } from '../src'
-import type { Lab, LabStep } from '../src'
+import type { Lab, LabEvent, LabStatement, Tables } from '../src'
 
-let lab: Lab
-beforeAll(async () => { lab = await createLab() })
+const stmts = (ev: LabEvent[]) => ev.filter((e): e is LabStatement => e.kind === 'statement')
+const tags = (ev: LabEvent[]) => ev.map((e) => (e.kind === 'statement' ? `${e.payment}:${e.tag}` : e.kind === 'wait' ? 'wait' : `outcome:${e.payment}:${e.outcome}`))
+const col = (t: Tables, table: keyof Tables, name: string) => {
+  const i = t[table].columns.indexOf(name)
+  return t[table].rows.map((r) => r[i])
+}
+/** balance_minor by account name */
+const balances = (t: Tables) => {
+  const names = col(t, 'accounts', 'name'), b = col(t, 'accounts', 'balance_minor')
+  return Object.fromEntries(names.map((n, i) => [n, Number(b[i])]))
+}
+const idOf = (t: Tables, name: string) => col(t, 'accounts', 'id')[col(t, 'accounts', 'name').indexOf(name)]
 
-const ids = (s: LabStep[]) => s.map((x) => x.id)
-const bal = (s: LabStep) => s.accounts.map((a) => a.balanceMinor)
-const locks = (s: LabStep) => s.accounts.map((a) => a.lockedBy)
-const status = (s: LabStep) => s.payments.map((p) => p.status)
-const flat = (s: LabStep[]) => s.flatMap((x) => x.sql)
-const has = (re: RegExp, sql: string[]) => sql.map((q) => re.test(q))
+const ONCE_TAGS = [
+  '1:BEGIN', '1:INSERT 0 1', '1:SELECT 1', '1:SELECT 1', '1:INSERT 0 1', '1:UPDATE 1', '1:UPDATE 1',
+  '1:INSERT 0 1', '1:INSERT 0 1', '1:UPDATE 1', '1:COMMIT', 'outcome:1:paid',
+]
+const TWICE_TAGS = [
+  '1:BEGIN', '1:INSERT 0 1', '1:SELECT 1', '1:SELECT 1', 'wait', '1:INSERT 0 1', '1:UPDATE 1', '1:UPDATE 1',
+  '1:INSERT 0 1', '1:INSERT 0 1', '1:UPDATE 1', '1:COMMIT', 'outcome:1:paid',
+  '2:BEGIN', '2:INSERT 0 1', '2:SELECT 1', '2:SELECT 1', '2:ROLLBACK', 'outcome:2:refused',
+]
 
 describe('payTwice', () => {
-  let steps: LabStep[]
-  beforeAll(async () => { steps = await lab.payTwice() })
-  const at = (id: string) => steps.find((s) => s.id === id)!
+  let lab: Lab, ev: LabEvent[], sam: string, mia: string
+  beforeAll(async () => {
+    lab = await createLab()
+    ev = await lab.payTwice()
+    const t = await lab.tables()
+    sam = idOf(t, 'Sam'); mia = idOf(t, 'Mia')
+  })
 
-  it('has the exact step ids in order', () => {
-    expect(ids(steps)).toEqual(['arrive', 'lock', 'wait', 'check', 'debit', 'credit', 'history', 'save', 'lock2', 'refused'])
-    expect(steps.map((s) => s.payment)).toEqual([1, 1, 2, 1, 1, 1, 1, 1, 2, 2])
+  it('has the exact tags in order', () => { expect(tags(ev)).toEqual(TWICE_TAGS) })
+
+  it('runs real SQL, values filled in', () => {
+    const s = stmts(ev)
+    expect(s[0].sql).toBe('BEGIN')
+    expect(s[1].sql).toMatch(/^INSERT INTO idempotency_keys \(key, request_hash\) VALUES \('lab-\d+', '[0-9a-f]{64}'\) ON CONFLICT \(key\) DO NOTHING$/)
+    expect(s[2].sql).toMatch(/^SELECT id, currency, type, balance_minor, held_minor FROM accounts WHERE id = '[^']+' FOR UPDATE$/)
+    expect(s[4].sql).toMatch(/^INSERT INTO transfers /)
+    expect(s[5].sql).toMatch(/^UPDATE accounts SET balance_minor = balance_minor - 1500, held_minor = held_minor - 0 WHERE id = /)
+    expect(s[6].sql).toMatch(/^UPDATE accounts SET balance_minor = balance_minor \+ 1500 WHERE id = /)
+    expect(s[7].sql).toMatch(/^INSERT INTO entries /)
+    expect(s[9].sql).toMatch(/^UPDATE idempotency_keys SET response_status = 201/)
+    expect(s[10].sql).toBe('COMMIT')
+    expect(s.some((q) => /^SELECT .*(FROM entries|IN \()/.test(q.sql))).toBe(false) // snapshot reads never appear
+    expect(s.map((q) => q.payment)).toEqual([...Array(11).fill(1), ...Array(5).fill(2)])
   })
-  it('shows balances and ledger lines at every step', () => {
-    expect(steps.map(bal)).toEqual([
-      [2000, 0], [2000, 0], [2000, 0], [2000, 0], [500, 0], [500, 1500], [500, 1500], [500, 1500], [500, 1500], [500, 1500],
-    ])
-    expect(steps.map((s) => s.accounts.map((a) => a.name))[0]).toEqual(['Sam', 'Mia'])
-    expect(steps.map((s) => s.entries.length)).toEqual([1, 1, 1, 1, 1, 1, 3, 3, 3, 3])
-    expect(at('history').entries.slice(1).map((e) => [e.name, e.amountMinor, e.balanceAfterMinor]))
-      .toEqual([['Sam', -1500, 500], ['Mia', 1500, 1500]])
+
+  it('returns the real row of each FOR UPDATE', () => {
+    const locksOf = stmts(ev).filter((s) => s.sql.endsWith('FOR UPDATE'))
+    expect(locksOf).toHaveLength(4)
+    for (const s of locksOf) {
+      expect(s.result.columns).toEqual(['id', 'currency', 'type', 'balance_minor', 'held_minor'])
+      expect(s.result.rows).toHaveLength(1)
+    }
+    const [a, b, c, d] = locksOf.map((s) => s.result.rows[0])
+    expect([a[0], b[0]].sort()).toEqual([sam, mia].sort())
+    const rowOf = (r: string[]) => (r[0] === sam ? ['CAD', 'CUSTOMER', '2000', '0'] : ['CAD', 'CUSTOMER', '0', '0'])
+    expect(a.slice(1)).toEqual(rowOf(a))
+    expect(b.slice(1)).toEqual(rowOf(b))
+    // payment 2 sees what payment 1 committed
+    const after = (r: string[]) => (r[0] === sam ? ['CAD', 'CUSTOMER', '500', '0'] : ['CAD', 'CUSTOMER', '1500', '0'])
+    expect(c.slice(1)).toEqual(after(c))
+    expect(d.slice(1)).toEqual(after(d))
+    expect(stmts(ev)[0].result).toEqual({ columns: [], rows: [] })
   })
-  it('shows lockedBy from the lock until commit or rollback', () => {
-    expect(steps.map(locks)).toEqual([
-      [null, null], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [null, null], [2, 2], [null, null],
-    ])
+
+  it('shows all four tables after each statement', () => {
+    const s = stmts(ev)
+    expect(s[0].tables.accounts.columns).toEqual(['id', 'name', 'currency', 'type', 'balance_minor', 'held_minor', 'created_at'])
+    expect(s[0].tables.accounts.rows).toHaveLength(4) // two external accounts, Sam, Mia
+    expect(s[0].tables.accounts.rows.map((r) => r[3])).toEqual(['CUSTOMER', 'CUSTOMER', 'EXTERNAL', 'EXTERNAL']) // customers first
+    expect(balances(s[0].tables).Sam).toBe(2000)
+    expect(s[0].tables.entries.rows).toHaveLength(2) // the seed deposit
+    expect(s[0].tables.transfers.rows).toHaveLength(1)
+    expect(s[0].tables.idempotency_keys.rows).toHaveLength(1)
+    // the key insert is visible to its own transaction
+    expect(s[1].tables.idempotency_keys.rows).toHaveLength(2)
+    expect(s[4].tables.transfers.rows).toHaveLength(2)
+    // debit then credit
+    expect([balances(s[5].tables).Sam, balances(s[5].tables).Mia]).toEqual([500, 0])
+    expect([balances(s[6].tables).Sam, balances(s[6].tables).Mia]).toEqual([500, 1500])
+    expect(s[7].tables.entries.rows).toHaveLength(3)
+    expect(s[8].tables.entries.rows).toHaveLength(4)
+    const amounts = col(s[8].tables, 'entries', 'amount_minor')
+    expect(amounts.slice(-2)).toEqual(['-1500', '1500'])
+    expect(col(s[8].tables, 'entries', 'balance_after_minor').slice(-2)).toEqual(['500', '1500'])
+    expect(s[9].tables.idempotency_keys.rows.at(-1)![col(s[9].tables, 'idempotency_keys', 'response_status').length ? s[9].tables.idempotency_keys.columns.indexOf('response_status') : 0]).toBe('201')
+    // payment 2 changed nothing
+    const last = s.at(-1)!
+    expect(balances(last.tables)).toMatchObject({ Sam: 500, Mia: 1500 })
+    expect(last.tables.transfers.rows).toHaveLength(2)
+    expect(last.tables.entries.rows).toHaveLength(4)
+    expect(last.tables.idempotency_keys.rows).toHaveLength(2) // the seed key and payment 1's; payment 2's was rolled back
   })
-  it('shows payment statuses', () => {
-    expect(steps.map(status)).toEqual([
-      ['arrived', 'arrived'], ['working', 'arrived'], ['working', 'waiting'], ['working', 'waiting'],
-      ['working', 'waiting'], ['working', 'waiting'], ['working', 'waiting'], ['paid', 'waiting'],
-      ['paid', 'working'], ['paid', 'refused'],
-    ])
-    expect(at('arrive').payments.map((p) => p.amountMinor)).toEqual([1500, 1500])
+
+  it('derives locks from the FOR UPDATE statements that ran', () => {
+    const s = stmts(ev)
+    const lockedAt = s.map((x) => Object.keys(x.locks).length)
+    expect(lockedAt).toEqual([0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 1, 2, 0])
+    expect(s[2].locks).toEqual({ [s[2].result.rows[0][0]]: 1 })
+    expect(s[3].locks).toEqual({ [sam]: 1, [mia]: 1 })
+    expect(s[9].locks).toEqual({ [sam]: 1, [mia]: 1 })
+    expect(s[10].locks).toEqual({})
+    expect(s[13].locks).toEqual({ [s[13].result.rows[0][0]]: 2 })
+    expect(s[14].locks).toEqual({ [sam]: 2, [mia]: 2 })
+    expect(s[15].locks).toEqual({}) // ROLLBACK
   })
-  it('attaches the right SQL to each step', () => {
-    expect(at('arrive').sql).toEqual(['BEGIN'])
-    expect(at('wait').sql).toEqual([])
-    expect(at('check').sql).toEqual([])
-    expect(at('lock').sql.length).toBe(3)
-    expect(at('lock').sql[0]).toMatch(/^INSERT INTO idempotency_keys/)
-    expect(has(/FOR UPDATE$/, at('lock').sql)).toEqual([false, true, true])
-    expect(at('debit').sql.length).toBe(2)
-    expect(at('debit').sql[0]).toMatch(/^INSERT INTO transfers/)
-    expect(at('debit').sql[1]).toMatch(/^UPDATE accounts SET balance_minor = balance_minor - 1500/)
-    expect(at('credit').sql.length).toBe(1)
-    expect(at('credit').sql[0]).toMatch(/^UPDATE accounts SET balance_minor = balance_minor \+ 1500/)
-    expect(at('history').sql.length).toBe(2)
-    expect(at('history').sql.every((q) => q.startsWith('INSERT INTO entries'))).toBe(true)
-    expect(at('save').sql.length).toBe(2)
-    expect(at('save').sql[0]).toMatch(/^UPDATE idempotency_keys/)
-    expect(at('save').sql[1]).toBe('COMMIT')
-    expect(at('lock2').sql.length).toBe(4)
-    expect(at('lock2').sql.slice(0, 2).map((q) => q.split(' ')[0])).toEqual(['BEGIN', 'INSERT'])
-    expect(has(/FOR UPDATE$/, at('lock2').sql)).toEqual([false, false, true, true])
-    expect(at('refused').sql).toEqual(['ROLLBACK'])
+
+  it('puts the wait right after payment 1 locked both, with the same tables and locks', () => {
+    const i = ev.findIndex((e) => e.kind === 'wait')
+    const w = ev[i], prev = ev[i - 1] as LabStatement
+    expect(prev.sql).toMatch(/FOR UPDATE$/)
+    expect(w).toEqual({ kind: 'wait', payment: 2, tables: prev.tables, locks: { [sam]: 1, [mia]: 1 } })
+    expect(ev.filter((e) => e.kind === 'wait')).toHaveLength(1)
   })
-  it('lists every statement once, in order, with no snapshot reads', () => {
-    const all = flat(steps)
-    const kinds = all.map((q) => q.startsWith('SELECT') ? (q.includes('FOR UPDATE') ? 'lock' : 'READ') : q.split(' ').slice(0, 3).join(' '))
-    expect(kinds).toEqual([
-      'BEGIN', 'INSERT INTO idempotency_keys', 'lock', 'lock', 'INSERT INTO transfers', 'UPDATE accounts SET',
-      'UPDATE accounts SET', 'INSERT INTO entries', 'INSERT INTO entries', 'UPDATE idempotency_keys SET', 'COMMIT',
-      'BEGIN', 'INSERT INTO idempotency_keys', 'lock', 'lock', 'ROLLBACK',
-    ])
-    expect(all.some((q) => /FROM entries|IN \(/.test(q))).toBe(false)
+
+  it('refuses payment 2 for real, with its code and the final state', () => {
+    const [o1, o2] = ev.filter((e) => e.kind === 'outcome')
+    expect(o1).toMatchObject({ payment: 1, outcome: 'paid' })
+    expect('code' in o1).toBe(false)
+    expect(o1.kind === 'outcome' && o1.locks).toEqual({})
+    expect(o2).toMatchObject({ kind: 'outcome', payment: 2, outcome: 'refused', code: 'INSUFFICIENT_FUNDS', locks: {} })
+    if (o2.kind === 'outcome') expect(balances(o2.tables)).toMatchObject({ Sam: 500, Mia: 1500 })
   })
-  it('refuses payment 2 for real: Sam 500, Mia 1500, one payment stored', async () => {
-    expect(at('refused').accounts.map((a) => a.balanceMinor)).toEqual([500, 1500])
-    // ledger lines: the seed deposit plus exactly one payment (two lines), so one payment row in the database
-    expect(at('refused').entries.length).toBe(3)
-    expect(at('refused').entries.filter((e) => e.amountMinor === -1500).length).toBe(1)
+
+  it('leaves the database in the same state when read afterwards', async () => {
+    const t = await lab.tables()
+    expect(balances(t)).toMatchObject({ Sam: 500, Mia: 1500 })
+    expect(t.transfers.rows).toHaveLength(2)
+    expect(t.entries.rows).toHaveLength(4)
   })
 })
 
 describe('payOnce', () => {
-  it('runs the eight steps with real data', async () => {
-    await lab.payTwice() // fresh, leaves Sam 500 and Mia 1500
-    const once = await lab.payOnce() // Sam has exactly 500, so it pays
-    expect(ids(once)).toEqual(['arrive', 'claim', 'lock', 'check', 'debit', 'credit', 'history', 'save'])
-    expect(once.map(bal)).toEqual([[500, 1500], [500, 1500], [500, 1500], [500, 1500], [0, 1500], [0, 2000], [0, 2000], [0, 2000]])
-    expect(once.map(locks)).toEqual([[null, null], [null, null], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [null, null]])
-    expect(once.map(status)).toEqual([['arrived'], ['working'], ['working'], ['working'], ['working'], ['working'], ['working'], ['paid']])
-    expect(once.map((s) => s.sql.length)).toEqual([1, 1, 2, 0, 2, 1, 2, 2])
-    expect(once[1].sql[0]).toMatch(/^INSERT INTO idempotency_keys/)
-    expect(once.at(-1)!.sql.at(-1)).toBe('COMMIT')
+  it('has the exact tags and the single FOR UPDATE rows', async () => {
+    const lab = await createLab()
+    const ev = await lab.payOnce()
+    expect(tags(ev)).toEqual(ONCE_TAGS)
+    expect(ev.some((e) => e.kind === 'wait')).toBe(false)
+    const s = stmts(ev)
+    expect(s[5].sql).toMatch(/- 500, held_minor = held_minor - 0/)
+    const fu = s.filter((x) => x.sql.endsWith('FOR UPDATE'))
+    expect(fu.map((x) => x.result.rows[0].slice(3))).toHaveLength(2)
+    const t = await lab.tables()
+    expect(balances(t)).toMatchObject({ Sam: 1500, Mia: 500 })
+    expect(s.map((x) => Object.keys(x.locks).length)).toEqual([0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 0])
+    expect(ev.at(-1)).toMatchObject({ outcome: 'paid', locks: {} })
   })
-  it('repeated until Sam is empty gives the short refused run', async () => {
-    await lab.payTwice() // fresh: Sam 500
-    expect(ids(await lab.payOnce())).toContain('save') // Sam now 0
-    const refused = await lab.payOnce()
-    expect(ids(refused)).toEqual(['arrive', 'claim', 'lock', 'refused'])
-    expect(refused.at(-1)!.sql).toEqual(['ROLLBACK'])
-    expect(refused.at(-1)!.payments[0].status).toBe('refused')
-    expect(refused.map(bal).at(-1)).toEqual([0, 2000])
-    expect(locks(refused.at(-1)!)).toEqual([null, null])
+
+  it('repeated until refused: four payments, then the short refused run', async () => {
+    const lab = await createLab()
+    for (let i = 0; i < 4; i++) expect(tags(await lab.payOnce()).at(-1)).toBe('outcome:1:paid')
+    const t = await lab.tables()
+    expect(balances(t)).toMatchObject({ Sam: 0, Mia: 2000 })
+    const ev = await lab.payOnce()
+    expect(tags(ev)).toEqual(['1:BEGIN', '1:INSERT 0 1', '1:SELECT 1', '1:SELECT 1', '1:ROLLBACK', 'outcome:1:refused'])
+    expect(ev.at(-1)).toMatchObject({ code: 'INSUFFICIENT_FUNDS', locks: {} })
+    expect(stmts(ev).map((x) => Object.keys(x.locks).length)).toEqual([0, 0, 1, 2, 0])
+    expect(balances((await lab.tables()))).toMatchObject({ Sam: 0, Mia: 2000 })
   })
-  it('on a fresh database pays four times then refuses', async () => {
-    const fresh = await createLab()
-    for (let i = 0; i < 4; i++) expect(ids(await fresh.payOnce()).at(-1)).toBe('save')
-    const last = await fresh.payOnce()
-    expect(ids(last)).toEqual(['arrive', 'claim', 'lock', 'refused'])
-    expect(bal(last.at(-1)!)).toEqual([0, 2000])
+
+  it('payTwice after payOnce starts fresh', async () => {
+    const lab = await createLab()
+    await lab.payOnce()
+    const ev = await lab.payTwice()
+    expect(tags(ev)).toEqual(TWICE_TAGS)
+    expect(balances(stmts(ev)[0].tables).Sam).toBe(2000)
+    expect(balances(stmts(ev).at(-1)!.tables)).toMatchObject({ Sam: 500, Mia: 1500 })
   })
 })
 
-describe('payTwice after payOnce', () => {
-  it('starts fresh', async () => {
-    const l = await createLab()
-    await l.payOnce()
-    const steps = await l.payTwice()
-    expect(bal(steps[0])).toEqual([2000, 0])
-    expect(steps[0].entries.length).toBe(1)
-    expect(bal(steps.at(-1)!)).toEqual([500, 1500])
-    expect(steps.at(-1)!.entries.length).toBe(3)
+describe('sql', () => {
+  it('returns rows and fresh tables', async () => {
+    const lab = await createLab()
+    const r = await lab.sql("SELECT name, balance_minor FROM accounts WHERE type = 'CUSTOMER' ORDER BY name")
+    expect(r).toMatchObject({ ok: true, columns: ['name', 'balance_minor'], rows: [['Mia', '0'], ['Sam', '2000']], rowCount: 2 })
+    expect(r.tables.accounts.rows).toHaveLength(4)
+    const u = await lab.sql("UPDATE accounts SET balance_minor = 7 WHERE name = 'Mia'")
+    expect(u).toMatchObject({ ok: true, columns: [], rowCount: 1 })
+    expect(balances(u.tables).Mia).toBe(7)
+  })
+  it('reports Postgres errors and still returns the tables', async () => {
+    const lab = await createLab()
+    const r = await lab.sql('SELECT * FROM nope')
+    expect(r.ok).toBe(false)
+    expect(r.error).toMatch(/nope/)
+    expect(r.tables.accounts.rows).toHaveLength(4)
+  })
+  it('refuses several statements, empty and over-long text', async () => {
+    const lab = await createLab()
+    expect((await lab.sql('SELECT 1; SELECT 2')).error).toBe('Only one statement at a time, please.')
+    expect((await lab.sql('  ')).ok).toBe(false)
+    expect((await lab.sql('SELECT ' + '1'.repeat(2000))).error).toMatch(/too long/)
+  })
+  it('caps rows like the terminal', async () => {
+    const lab = await createLab()
+    const r = await lab.sql('SELECT generate_series(1, 80)')
+    expect(r.rows).toHaveLength(50)
+    expect(r.rowCount).toBe(80)
+  })
+  it('a lone BEGIN does not leave a transaction open', async () => {
+    const lab = await createLab()
+    expect((await lab.sql('BEGIN')).ok).toBe(true)
+    await lab.sql("UPDATE accounts SET balance_minor = 9 WHERE name = 'Mia'") // would join the open transaction
+    const ev = await lab.payOnce()
+    expect(tags(ev)).toEqual(ONCE_TAGS)
+    expect(balances((await lab.tables()))).toMatchObject({ Sam: 1500, Mia: 509 })
+  })
+})
+
+describe('damaged data', () => {
+  it('a dropped table gives an empty grid, other tables still read', async () => {
+    const lab = await createLab()
+    const r = await lab.sql('DROP TABLE idempotency_keys CASCADE')
+    expect(r.ok).toBe(true)
+    expect(r.tables.idempotency_keys).toEqual({ columns: [], rows: [] })
+    expect(r.tables.accounts.rows).toHaveLength(4)
+  })
+  it('a renamed column or emptied table still reads', async () => {
+    const lab = await createLab()
+    await lab.sql('ALTER TABLE transfers RENAME COLUMN created_at TO made_at')
+    await lab.sql('DELETE FROM idempotency_keys')
+    const t = await lab.tables()
+    expect(t.transfers.columns).toContain('made_at')
+    expect(t.transfers.rows).toHaveLength(1)
+    expect(t.idempotency_keys.rows).toEqual([])
+    expect(t.idempotency_keys.columns.length).toBeGreaterThan(0)
+  })
+  it('payOnce rejects when an account was deleted, and leaves no transaction open', async () => {
+    const lab = await createLab()
+    await lab.sql('ALTER TABLE accounts DISABLE TRIGGER ALL') // let the visitor delete a referenced row
+    expect((await lab.sql("DELETE FROM accounts WHERE name = 'Sam'")).ok).toBe(true)
+    await expect(lab.payOnce()).rejects.toThrow(/could not run/)
+    // no transaction left open: a following statement autocommits and a second run fails the same clear way
+    await lab.sql("UPDATE accounts SET balance_minor = 3 WHERE name = 'Mia'")
+    await expect(lab.payOnce()).rejects.toThrow(/could not run/)
+    const r = await lab.sql('ROLLBACK')
+    expect(balances(r.tables).Mia).toBe(3)
+  })
+  it('payOnce rejects when a table was dropped', async () => {
+    const lab = await createLab()
+    await lab.sql('DROP TABLE idempotency_keys CASCADE')
+    await expect(lab.payOnce()).rejects.toThrow(/could not run/)
+    await expect(lab.tables()).resolves.toBeTruthy()
+    await lab.sql('DROP TABLE entries CASCADE')
+    await expect(lab.payOnce()).rejects.toThrow(/could not run/)
+  })
+  it('payOnce rejects when the data cannot be paid, and payTwice still works on a fresh database', async () => {
+    const lab = await createLab()
+    await lab.sql('DROP TABLE accounts CASCADE')
+    await expect(lab.payOnce()).rejects.toThrow(/could not run/)
+    const ev = await lab.payTwice()
+    expect(tags(ev)).toEqual(TWICE_TAGS)
+  })
+})
+
+describe('reset', () => {
+  it('restores the seeded database and returns its tables', async () => {
+    const lab = await createLab()
+    await lab.payOnce()
+    await lab.sql('DROP TABLE entries CASCADE')
+    const t = await lab.reset()
+    expect(balances(t)).toMatchObject({ Sam: 2000, Mia: 0 })
+    expect(t.entries.rows).toHaveLength(2)
+    expect(tags(await lab.payOnce())).toEqual(ONCE_TAGS)
   })
 })
 
 describe('concurrency', () => {
   it('queued calls do not interleave', async () => {
-    const l = await createLab()
-    const [a, b, c] = await Promise.all([l.payTwice(), l.payOnce(), l.payTwice()])
-    expect(ids(a).length).toBe(10)
-    expect(ids(b)).toEqual(['arrive', 'claim', 'lock', 'check', 'debit', 'credit', 'history', 'save'])
-    expect(bal(b[0])).toEqual([500, 1500]) // runs on the state the first payTwice left
-    expect(ids(c).length).toBe(10)
-    for (const run of [a, b, c]) {
-      const all = flat(run)
-      expect(all.filter((q) => q === 'BEGIN').length).toBe(run === b ? 1 : 2)
-      expect(all.filter((q) => q === 'COMMIT').length).toBe(1)
-    }
+    const lab = await createLab()
+    const [a, b, c, d] = await Promise.all([lab.payTwice(), lab.payOnce(), lab.sql('SELECT 1'), lab.payTwice()])
+    expect(tags(a)).toEqual(TWICE_TAGS)
+    expect(tags(b)).toEqual(ONCE_TAGS)
+    expect(balances(stmts(b)[0].tables)).toMatchObject({ Sam: 500, Mia: 1500 }) // on what the first payTwice left
+    expect(balances((b.at(-1) as any).tables)).toMatchObject({ Sam: 0, Mia: 2000 })
+    expect(c.ok).toBe(true)
+    expect(balances(c.tables)).toMatchObject({ Sam: 0, Mia: 2000 })
+    expect(tags(d)).toEqual(TWICE_TAGS)
+  })
+  it('a rejected call does not block the queue', async () => {
+    const lab = await createLab()
+    await lab.sql('DROP TABLE accounts CASCADE')
+    const [x, y] = await Promise.allSettled([lab.payOnce(), lab.reset()])
+    expect(x.status).toBe('rejected')
+    expect(y.status).toBe('fulfilled')
+    expect(tags(await lab.payOnce())).toEqual(ONCE_TAGS)
   })
 })

@@ -1,315 +1,455 @@
 import './lab.css';
-import { getLab } from '../adapters/lab';
-import type { Lab, LabAccount, LabEntry, LabPayment, LabPaymentStatus, LabStep } from '../adapters/lab-types';
-import { formatCents } from '../terminal/money';
+import type { Grid, Lab, LabEvent, TableName, Tables } from '../adapters/lab-types';
+import { History } from '../terminal/history';
+import { tabTarget } from '../tabs';
+import { cellKey, changed, commentsFor, diffTables, highlightSql, isNumeric, psqlTable, TABLE_NAMES, tagFor } from './pure';
+import type { GridDiff, Tok } from './pure';
 
-export const STEP_MS = 3000;
-const LOADING = 'Starting a Postgres database in your browser...';
-const FAILED = 'The database could not start in this browser.';
-const CAPTION = 'This browser database takes one connection, so the page makes payment 2 wait. In the real ledger, Postgres does.';
-const STATUS: Record<LabPaymentStatus, string> = { arrived: 'Arrived', working: 'In progress', waiting: 'Waiting', paid: 'Paid', refused: 'Refused' };
+export const STEP_MS = 900;
+export const WAIT_MS = 2500;
+export const MAX_LINES = 400;
+export const STARTING = 'Starting a Postgres database in your browser...';
+const HINT = 'SELECT * FROM accounts;';
+const PROMPT = 'ledger=#';
+const PADLOCK = '\u{1F512}';
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
+const el = <K extends keyof HTMLElementTagNameMap>(t: K, c?: string, x?: string) => {
+  const e = document.createElement(t);
+  if (c) e.className = c;
+  if (x != null) e.textContent = x;
   return e;
 };
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const sam = (s: LabStep) => s.accounts.find((a) => a.name === 'Sam')?.balanceMinor ?? 0;
-const payment = (s: LabStep, n: number) => s.payments.find((p) => p.n === n);
+const empty = (): Tables => ({
+  accounts: { columns: [], rows: [] }, entries: { columns: [], rows: [] },
+  transfers: { columns: [], rows: [] }, idempotency_keys: { columns: [], rows: [] },
+});
+const noDiff = (): Record<TableName, GridDiff> => diffTables(undefined, empty());
 
-/** The plain sentence for a step. Every amount comes from the step's own data. */
-export function sentence(s: LabStep): string {
-  const two = s.payments.length > 1;
-  const mine = formatCents(payment(s, s.payment)?.amountMinor ?? s.payments[0]?.amountMinor ?? 0);
-  switch (s.id) {
-    case 'arrive':
-      return two
-        ? `Two payments of ${formatCents(s.payments[0].amountMinor)} from Sam arrive at the same moment. Sam only has ${formatCents(sam(s))}.`
-        : `Sam sends Mia ${mine}.`;
-    case 'claim': return 'The payment gets a receipt number, so sending it again can’t pay twice.';
-    case 'lock': return 'Both accounts are locked for payment 1. No other payment can touch them.';
-    case 'wait': return 'Payment 2 needs Sam’s account too. It’s locked, so payment 2 has to wait.';
-    case 'check': return `Sam has ${formatCents(sam(s))}. That’s enough, so the payment can go ahead.`;
-    case 'debit': return `${mine} leaves Sam’s account. Nothing is final yet.`;
-    case 'credit': return `${mine} arrives in Mia’s account.`;
-    case 'history': return 'Both moves go in the history: one minus, one plus. Together they make zero.';
-    case 'save': return 'Everything is saved in one go, and the accounts unlock.';
-    case 'lock2': return `Now it’s payment 2’s turn. It locks the accounts and sees the new balance: ${formatCents(sam(s))}.`;
-    case 'refused':
-      return two
-        ? `${formatCents(sam(s))} isn’t enough for ${mine}, so payment 2 is refused. The same money was never spent twice.`
-        : `Sam has only ${formatCents(sam(s))} left, so the payment is refused and nothing changes.`;
-  }
+/** Long ids, hashes and JSON are cut short; the full value stays in the cell's title. */
+export function shorten(v: string): string {
+  if (v.length > 12 && (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v) || /^[0-9a-f]{16,}$/i.test(v) || /^[{[]/.test(v))) return v.slice(0, 8) + '\u2026';
+  return v;
 }
 
-/** Splits a statement around the words worth marking. */
-export function markSql(text: string): (string | HTMLElement)[] {
-  const out: (string | HTMLElement)[] = [];
-  let last = 0;
-  for (const m of text.matchAll(/\b(FOR UPDATE|COMMIT|ROLLBACK|BEGIN)\b/g)) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    out.push(el('mark', undefined, m[0]));
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
-
-function padlock(): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('class', 'padlock');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const shackle = document.createElementNS(ns, 'path');
-  shackle.setAttribute('d', 'M5 7V5a3 3 0 0 1 6 0v2');
-  shackle.setAttribute('fill', 'none');
-  shackle.setAttribute('stroke', 'currentColor');
-  shackle.setAttribute('stroke-width', '1.8');
-  shackle.setAttribute('stroke-linecap', 'round');
-  const body = document.createElementNS(ns, 'rect');
-  for (const [k, v] of Object.entries({ x: '2.5', y: '7', width: '11', height: '7.5', rx: '1.5', fill: 'currentColor' })) body.setAttribute(k, v);
-  svg.append(shackle, body);
-  return svg;
-}
-
-const calmMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const signed = (n: number) => (n < 0 ? '-' : '+') + formatCents(Math.abs(n));
-
-function cell(tag: 'td' | 'th', ...kids: (string | Node)[]) {
-  const c = el(tag);
-  c.append(...kids);
-  return c;
-}
-function table(caption: string, cls: string, heads: string[]) {
-  const t = el('table', cls);
-  t.append(el('caption', undefined, caption));
-  const hr = el('tr');
-  for (const h of heads) {
-    const th = el('th', undefined, h);
-    th.scope = 'col';
-    hr.append(th);
-  }
-  const head = el('thead');
-  head.append(hr);
-  t.append(head);
-  const body = el('tbody');
-  t.append(body);
-  return { t, body };
-}
-
-/** Builds the Database tab. The returned `pause` stops the playback, for when the visitor leaves the tab. */
-export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): { pause(): void } {
+/** The toolbar, the open table, and a console with a real prompt. `load` starts the database; it runs on the first `opened()` only. */
+export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(): void; pause(): void } {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.classList.add('lab');
   root.replaceChildren();
-  const intro = el('p', 'intro', 'Watch real database tables change while money moves, one step at a time.');
-  const top = el('div', 'top');
-  const runs = el('div', 'runs');
-  const bOne = el('button', undefined, 'Send one payment');
-  const bTwo = el('button', undefined, 'Send two at once');
-  for (const b of [bOne, bTwo]) b.type = 'button';
-  runs.append(bOne, bTwo);
-  const note = el('p', 'note');
 
-  const panel = el('div', 'panel');
-  panel.hidden = true;
-  const live = el('div', 'live');
-  const stepNo = el('p', 'stepno');
-  const said = el('p', 'said');
-  live.append(stepNo, said);
-  const cards = el('div', 'cards');
-  const acc = table('Accounts', 'acc', ['Person', 'Money', 'Lock']);
-  const his = table('History', 'his', ['Person', 'Change', 'Money after']);
-  const sqlHead = el('p', 'sqlhead', 'The SQL that just ran');
-  const sqlBox = el('pre', 'sql');
-  sqlBox.tabIndex = 0;
-  sqlBox.setAttribute('aria-label', 'SQL that just ran');
-  const ctl = el('div', 'ctl');
-  const bBack = el('button', undefined, 'Back');
-  const bPlay = el('button', undefined, 'Pause');
-  const bNext = el('button', undefined, 'Next');
-  for (const b of [bBack, bPlay, bNext]) b.type = 'button';
-  ctl.append(bBack, bPlay, bNext);
-  ctl.hidden = true;
-  top.append(runs, ctl);
-  const hisBox = el('div', 'hisbox');
-  hisBox.append(his.t);
-  const tables = el('div', 'tables');
-  tables.append(acc.t, hisBox);
-  panel.append(live, cards, tables, sqlHead, sqlBox, el('p', 'cap', CAPTION));
-  // Spoken copy of the step. It is always on the page, because text in a region that was just un-hidden may not be read out.
-  const spoken = el('p', 'sr spoken');
-  spoken.setAttribute('aria-live', 'polite');
-  root.append(top, intro, note, spoken, panel);
+  // --- markup
+  const bar = el('div', 'bar2');
+  const tabs = el('div', 'ttabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Tables');
+  const tabEls = new Map<TableName, HTMLButtonElement>();
+  const counts = new Map<TableName, HTMLElement>();
+  for (const n of TABLE_NAMES) {
+    const b = el('button');
+    b.type = 'button';
+    b.id = `lab-tab-${n}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', 'lab-table');
+    const c = el('span', 'n', '0');
+    b.append(n + ' ', c);
+    tabs.append(b);
+    tabEls.set(n, b);
+    counts.set(n, c);
+  }
+  const btns = el('div', 'acts');
+  const mk = (t: string) => { const b = el('button', undefined, t); b.type = 'button'; return b; };
+  const one = mk('Run a payment'), two = mk('Run two at once'), reset = mk('Reset'), pauseBtn = mk('Pause');
+  pauseBtn.hidden = true;
+  btns.append(one, two, reset, pauseBtn);
+  bar.append(tabs, btns);
 
+  const area = el('div', 'area');
+  area.id = 'lab-table';
+  area.tabIndex = 0;
+  area.setAttribute('role', 'tabpanel');
+  const grid = el('table');
+  area.append(grid);
+
+  const log = el('div', 'clog');
+  log.tabIndex = 0;
+  log.setAttribute('role', 'region');
+  log.setAttribute('aria-label', 'Console output');
+  const form = el('form', 'cprompt');
+  const ps = el('span', undefined, PROMPT);
+  const field = el('span', 'cfield');
+  const mirror = el('span', 'mirror');
+  mirror.setAttribute('aria-hidden', 'true');
+  const inp = el('input');
+  inp.setAttribute('aria-label', 'Type a SQL statement');
+  inp.placeholder = HINT;
+  inp.autocomplete = 'off';
+  inp.autocapitalize = 'off';
+  inp.spellcheck = false;
+  field.append(mirror, inp);
+  form.append(ps, field);
+  const consoleEl = el('div', 'console');
+  consoleEl.append(log, form);
+
+  const live = el('div', 'sr');
+  live.setAttribute('role', 'status');
+  live.setAttribute('aria-live', 'polite');
+  root.append(bar, area, consoleEl, live);
+
+  // --- state
   let lab: Lab | null = null;
-  let loading = false;
-  let run = 0; // bumped by every new run; late results from an older one are dropped
-  let steps: LabStep[] = [];
-  let idx = 0;
-  let playing = false;
+  let started = false;
+  let tables: Tables = empty();
+  let locks: Record<string, 1 | 2> = {};
+  let hi = noDiff();
+  let shown: TableName = 'accounts';
+  let picked = false; // the visitor chose a table during this run
+  let busy = false;
+  let work: Promise<void> = Promise.resolve();
+  let queue: { ev: LabEvent; comments: string[] }[] = [];
+  let twoPayments = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let hisRows = 2;
+  let paused = false;
+  let away = false; // the visitor is on the other tab
+  let stick = true;
+  let lastTop = 0;
+  const history = new History();
 
-  const setDisabled = (b: HTMLElement, off: boolean) => (off ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'));
-  const disabled = (b: HTMLElement) => b.getAttribute('aria-disabled') === 'true';
-
-  function render() {
-    const s = steps[idx];
-    const prev = idx > 0 ? steps[idx - 1] : undefined;
-    stepNo.textContent = `Step ${idx + 1} of ${steps.length}`;
-    said.textContent = sentence(s);
-    spoken.textContent = `${stepNo.textContent}. ${said.textContent}`;
-
-    cards.replaceChildren(...s.payments.map((p: LabPayment) => {
-      const c = el('div', `card ${p.status}`);
-      c.append(el('b', undefined, `Payment ${p.n}`), ' ', el('span', undefined, formatCents(p.amountMinor)), ' ', el('span', 'state', STATUS[p.status]));
-      return c;
-    }));
-
-    acc.body.replaceChildren(...s.accounts.map((a: LabAccount) => {
-      const was = prev?.accounts.find((x) => x.name === a.name)?.balanceMinor;
-      const money = el('span', 'money');
-      money.append(formatCents(a.balanceMinor));
-      const tr = el('tr', a.lockedBy ? 'locked' : undefined);
-      const m = cell('td', money);
-      if (was != null && was !== a.balanceMinor) {
-        const up = a.balanceMinor > was;
-        money.className = 'money ' + (up ? 'up' : 'down');
-        money.prepend(up ? '▲ ' : '▼ ');
-        const old = el('s', undefined, formatCents(was));
-        m.append(' ', el('span', 'sr', up ? 'up from ' : 'down from '), old);
-      }
-      const lock = cell('td');
-      if (a.lockedBy) lock.append(padlock(), ' ', el('span', undefined, `Locked by payment ${a.lockedBy}`));
-      else lock.append(el('span', 'open', 'Unlocked'));
-      tr.append(cell('th', a.name), m, lock);
-      (tr.firstElementChild as HTMLTableCellElement).scope = 'row';
-      return tr;
-    }));
-
-    const seen = new Set((prev?.entries ?? []).map((e) => e.id));
-    const rows: HTMLElement[] = s.entries.map((e: LabEntry) => {
-      const fresh = prev !== undefined && !seen.has(e.id);
-      const tr = el('tr', fresh ? 'fresh' : undefined);
-      const who = cell('th');
-      if (fresh) who.append(el('span', 'sr', 'New line: '));
-      who.append(e.name);
-      who.scope = 'row';
-      tr.append(who, cell('td', signed(e.amountMinor)), cell('td', formatCents(e.balanceAfterMinor)));
+  // --- table area
+  function renderTable() {
+    for (const n of TABLE_NAMES) {
+      const b = tabEls.get(n)!;
+      const on = n === shown;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      counts.get(n)!.textContent = String(tables[n].rows.length);
+    }
+    area.setAttribute('aria-labelledby', `lab-tab-${shown}`);
+    const g: Grid = tables[shown], d = hi[shown];
+    const cap = el('caption', 'sr', shown);
+    const head = el('tr');
+    for (const c of g.columns) {
+      const th = el('th', undefined, c);
+      th.scope = 'col';
+      head.append(th);
+    }
+    const body = g.rows.map((row, r) => {
+      const tr = el('tr');
+      const lock = shown === 'accounts' ? locks[row[0]] : undefined;
+      if (d.newRows.has(r)) tr.className = 'new';
+      if (lock) tr.classList.add('lk');
+      row.forEach((v, c) => {
+        const td = el('td');
+        const short = shorten(v);
+        td.textContent = short;
+        if (short !== v) td.title = v;
+        if (isNumeric(v)) td.classList.add('num');
+        if (v === 'NULL') td.classList.add('null');
+        if (d.cells.has(cellKey(r, c))) td.classList.add('hi');
+        if (c === 0 && lock) {
+          const pad = el('span', 'pad', PADLOCK);
+          pad.setAttribute('aria-hidden', 'true');
+          td.prepend(pad, ' ');
+          td.append(el('span', 'who', ` payment ${lock}`));
+        }
+        tr.append(td);
+      });
       return tr;
     });
-    if (!rows.length) {
-      const tr = el('tr', 'none');
-      const td = cell('td', 'Nothing in the history yet.');
-      td.colSpan = 3;
-      tr.append(td);
-      rows.push(tr);
-    }
-    while (rows.length < hisRows) {
-      const tr = el('tr', 'pad');
-      tr.setAttribute('aria-hidden', 'true');
-      const td = cell('td', '\u00a0');
-      td.colSpan = 3;
-      tr.append(td);
-      rows.push(tr);
-    }
-    his.body.replaceChildren(...rows);
-    hisBox.scrollTop = hisBox.scrollHeight; // the newest lines are at the bottom
+    const thead = el('thead');
+    thead.append(head);
+    const tbody = el('tbody');
+    tbody.append(...body);
+    grid.replaceChildren(cap, thead, tbody);
+  }
 
-    sqlBox.replaceChildren();
-    sqlBox.scrollTop = 0;
-    if (!s.sql.length) sqlBox.append(el('span', 'none', 'No SQL in this step.'));
-    s.sql.forEach((q, i) => {
-      if (i) sqlBox.append('\n\n');
-      sqlBox.append(...markSql(q));
+  function show(n: TableName, byVisitor: boolean) {
+    if (byVisitor) picked = true;
+    if (n !== shown) { shown = n; }
+    renderTable();
+  }
+
+  tabEls.forEach((b, n) => {
+    b.type = 'button';
+    b.addEventListener('click', () => show(n, true));
+    b.addEventListener('keydown', (e) => {
+      const to = tabTarget(e.key, TABLE_NAMES.indexOf(n), TABLE_NAMES.length);
+      if (to === null) return;
+      e.preventDefault();
+      tabEls.get(TABLE_NAMES[to])!.focus();
+      show(TABLE_NAMES[to], true);
     });
+  });
 
-    setDisabled(bBack, idx === 0);
-    setDisabled(bNext, idx === steps.length - 1);
-    bPlay.textContent = playing ? 'Pause' : 'Play';
+  /** Takes new tables and locks: highlights what changed and opens the table that changed or got locked. */
+  function apply(next: Tables, nextLocks: Record<string, 1 | 2>, baseline: Tables | undefined = tables) {
+    hi = diffTables(baseline, next);
+    const lockChanged = Object.keys(nextLocks).length > 0 && JSON.stringify(nextLocks) !== JSON.stringify(locks);
+    tables = next;
+    locks = nextLocks;
+    if (!picked) {
+      const target = TABLE_NAMES.find((n) => changed(hi[n])) ?? (lockChanged ? 'accounts' : undefined);
+      if (target) shown = target;
+    }
+    renderTable();
   }
 
-  function stop() {
-    playing = false;
+  // --- console
+  log.addEventListener('scroll', () => {
+    if (root.hidden) return;
+    // Only scrolling up lets go of the bottom; the console getting shorter or its text wrapping does not.
+    if (log.scrollTop + log.clientHeight >= log.scrollHeight - 4) stick = true;
+    else if (log.scrollTop < lastTop) stick = false;
+    lastTop = log.scrollTop;
+  });
+  const toEnd = () => { if (stick) log.scrollTop = log.scrollHeight; };
+  // The toolbar can wrap on a narrow screen, which makes the console shorter.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(toEnd).observe(log);
+
+  function add(parts: (string | Node)[], cls = ''): HTMLElement {
+    const d = el('div', 'ln ' + cls);
+    d.append(...parts);
+    log.append(d);
+    while (log.childElementCount > MAX_LINES) log.firstElementChild!.remove();
+    toEnd();
+    return d;
+  }
+  const say = (t: string) => { live.textContent = t; };
+
+  const span = (t: string, c: string) => el('span', c, t);
+  /** Prints SQL with coloured keywords, one console line per line of SQL. `lead` goes before the first line. */
+  function printSql(sql: string, lead: Node | string, pad: number) {
+    const lines: Tok[][] = [[]];
+    for (const t of highlightSql(sql)) {
+      t.text.split('\n').forEach((part, i) => {
+        if (i) lines.push([]);
+        if (part) lines[lines.length - 1].push({ text: part, cls: t.cls });
+      });
+    }
+    lines.forEach((toks, i) => {
+      const lead2: Node | string = i === 0 ? lead : ' '.repeat(pad);
+      add([lead2, ...toks.map((t) => (t.cls ? span(t.text, 'k-' + t.cls) : t.text))], 'sql');
+    });
+  }
+  const printText = (text: string, cls = '') => { for (const l of text.split('\n')) add([l], cls); };
+
+  function printGrid(g: Grid) {
+    const t = psqlTable(g);
+    if (t) printText(t, 'tbl');
+  }
+
+  function lead(payment: 1 | 2 | null): { node: Node | string; pad: number } {
+    if (payment !== null && twoPayments) {
+      const s = `payment ${payment} `;
+      return { node: span(s, 'p' + payment), pad: s.length };
+    }
+    return { node: span(PROMPT + ' ', 'dim'), pad: PROMPT.length + 1 };
+  }
+
+  // --- playback
+  function printItem(it: { ev: LabEvent; comments: string[] }) {
+    const { ev, comments } = it;
+    for (const c of comments) add([c], 'cmt');
+    if (ev.kind === 'statement') {
+      const l = lead(ev.payment);
+      printSql(ev.sql, l.node, l.pad);
+      printGrid(ev.result);
+      add([ev.tag], 'tag');
+      say(comments[0]?.replace(/^--\s*/, '') ?? ev.tag);
+    } else if (ev.kind === 'wait') {
+      say(comments[0].replace(/^--\s*/, ''));
+    } else {
+      say(`payment ${ev.payment}: ${ev.outcome}${ev.code ? ', ' + ev.code : ''}`);
+    }
+    apply(ev.tables, ev.locks);
+    if (ev.kind === 'outcome' && !picked && shown !== 'accounts') show('accounts', false); // end on the money
+  }
+
+  function controls() {
+    const playing = queue.length > 0;
+    if (!playing && document.activeElement === pauseBtn) inp.focus({ preventScroll: true }); // it is about to disappear
+    pauseBtn.hidden = !playing;
+    pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+  }
+
+  function step() {
+    timer = undefined;
+    const it = queue.shift();
+    if (!it) return controls();
+    printItem(it);
+    if (queue.length) timer = setTimeout(step, it.ev.kind === 'wait' ? WAIT_MS : STEP_MS);
+    controls();
+  }
+
+  /** Prints whatever is still waiting to be played, at once. */
+  function flush() {
     clearTimeout(timer);
     timer = undefined;
+    paused = false;
+    const rest = queue;
+    queue = [];
+    for (const it of rest) printItem(it);
+    controls();
   }
-  function schedule() {
+
+  function play(events: LabEvent[], before: Tables | undefined) {
+    const comments = commentsFor(events, before);
+    twoPayments = events.some((e) => e.payment === 2);
+    queue = events.map((ev, i) => ({ ev, comments: comments[i] }));
+    paused = false;
+    if (calm) return flush();
+    if (away) {
+      paused = true; // wait for the visitor to come back and press Resume
+      return controls();
+    }
+    step();
+  }
+
+  function pause() {
+    if (!queue.length || paused) return;
+    paused = true;
     clearTimeout(timer);
     timer = undefined;
-    if (!playing) return;
-    timer = setTimeout(() => {
-      if (idx < steps.length - 1) idx++;
-      if (idx >= steps.length - 1) playing = false;
-      render();
-      schedule();
-    }, STEP_MS);
+    controls();
   }
-  function play() {
-    if (idx >= steps.length - 1) idx = 0;
-    playing = true;
-    render();
-    schedule();
-  }
-  function go(to: number) {
-    stop();
-    idx = Math.max(0, Math.min(steps.length - 1, to));
-    render();
+  pauseBtn.addEventListener('click', () => {
+    if (paused) {
+      paused = false;
+      step();
+    } else pause();
+  });
+
+  // --- actions
+  const setBusy = (b: boolean) => {
+    busy = b;
+    for (const x of [one, two, reset]) x.disabled = b || !lab;
+  };
+  [one, two, reset].forEach((b) => (b.disabled = true));
+
+  /** One at a time. Anything still playing is printed first. */
+  function act(fn: () => Promise<void>) {
+    if (!lab || busy) return;
+    flush();
+    picked = false;
+    const from = document.activeElement as HTMLElement | null;
+    setBusy(true);
+    work = work.then(fn).catch((e) => void add([`Something went wrong: ${errText(e)}`], 'bad')).finally(() => {
+      setBusy(false);
+      // Some browsers drop focus from a disabled button.
+      if (!away && from && btns.contains(from) && document.activeElement === document.body) from.focus({ preventScroll: true });
+    });
   }
 
-  bBack.addEventListener('click', () => { if (!disabled(bBack)) go(idx - 1); });
-  bNext.addEventListener('click', () => { if (!disabled(bNext)) go(idx + 1); });
-  bPlay.addEventListener('click', () => { if (playing) { stop(); render(); } else play(); });
+  one.addEventListener('click', () => act(async () => {
+    const before = tables;
+    play(await lab!.payOnce(), before);
+  }));
+  two.addEventListener('click', () => act(async () => {
+    const evs = await lab!.payTwice();
+    play(evs, evs[0]?.tables); // the database starts fresh, so the first statement is the baseline
+  }));
+  reset.addEventListener('click', () => act(async () => {
+    const t = await lab!.reset();
+    add(['-- reset the database to its starting data'], 'cmt');
+    apply(t, {}, undefined);
+    say('Database reset');
+  }));
 
-  /** Sizes the panel for the whole run so nothing moves when the step changes. */
-  function reserve(list: LabStep[]) {
-    hisRows = Math.max(2, ...list.map((s) => s.entries.length));
-  }
-
-  async function start(kind: 'payOnce' | 'payTwice') {
-    if (loading) return;
-    const me = ++run;
-    stop();
-    loading = true;
-    for (const b of [bOne, bTwo]) setDisabled(b, true);
-    root.setAttribute('aria-busy', 'true');
-    note.removeAttribute('role');
-    note.textContent = panel.hidden ? LOADING : ''; // on a second run the note would squeeze the panel
-    spoken.textContent = LOADING;
+  async function runSql(text: string) {
+    flush();
+    picked = false;
+    stick = true;
+    add([span(PROMPT + ' ', 'dim'), ...highlightSql(text).map((t) => (t.cls ? span(t.text, 'k-' + t.cls) : t.text))], 'sql');
     try {
-      lab ??= await load();
-      const result = await lab[kind]();
-      if (me !== run) return;
-      if (!result.length) throw new Error('empty run');
-      steps = result;
-      idx = 0;
-      reserve(steps);
-      note.textContent = '';
-      panel.hidden = false;
-      ctl.hidden = false;
-      intro.hidden = true;
-      playing = !calmMotion() && !root.hidden; // wait for the visitor if they left the tab while it loaded
-      render();
-      schedule();
-    } catch {
-      if (me !== run) return;
-      lab = null;
-      note.setAttribute('role', 'alert');
-      note.textContent = FAILED;
-      spoken.textContent = '';
-    } finally {
-      if (me === run) {
-        loading = false;
-        root.removeAttribute('aria-busy');
-        for (const b of [bOne, bTwo]) setDisabled(b, false);
+      const r = await lab!.sql(text);
+      if (!r.ok) {
+        hi = noDiff();
+        renderTable();
+        printText(`ERROR:  ${r.error ?? 'the statement failed'}`, 'bad');
+        say(`Error: ${r.error ?? 'the statement failed'}`);
+        return;
       }
+      printGrid({ columns: r.columns, rows: r.rows });
+      const tag = tagFor(text, r.rowCount);
+      add([tag], 'tag');
+      say(tag);
+      apply(r.tables, locks);
+    } catch (e) {
+      printText(`ERROR:  ${errText(e)}`, 'bad');
+      say(`Error: ${errText(e)}`);
     }
   }
-  bOne.addEventListener('click', () => { if (!disabled(bOne)) void start('payOnce'); });
-  bTwo.addEventListener('click', () => { if (!disabled(bTwo)) void start('payTwice'); });
 
-  return { pause() { if (playing) { stop(); render(); } } };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = inp.value.trim();
+    inp.value = '';
+    draw();
+    if (!text) return;
+    history.push(text);
+    if (!lab) return void add(['The database is not ready yet.'], 'dim');
+    flush();
+    picked = false;
+    work = work.then(() => runSql(text));
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const v = e.key === 'ArrowUp' ? history.prev() : history.next();
+    if (v === null) return;
+    e.preventDefault();
+    inp.value = v;
+    draw();
+  });
+
+  // The prompt: text, a block cursor and a placeholder, drawn like the terminal's.
+  function draw() {
+    const v = inp.value, i = Math.min(inp.selectionStart ?? v.length, v.length);
+    mirror.replaceChildren(v.slice(0, i), el('span', 'cur', v[i] || '\u00a0'), v.slice(i + 1));
+    if (!v) mirror.append(el('span', 'hint', HINT));
+  }
+  for (const e of ['input', 'keyup', 'click', 'select', 'focus']) inp.addEventListener(e, draw);
+  inp.addEventListener('focus', () => form.classList.add('on'));
+  inp.addEventListener('blur', () => form.classList.remove('on'));
+  consoleEl.addEventListener('click', () => {
+    if (!getSelection()?.toString()) inp.focus({ preventScroll: true });
+  });
+
+  // --- start
+  async function start() {
+    add([STARTING], 'dim');
+    try {
+      const l = await load();
+      const t = await l.tables();
+      lab = l;
+      apply(t, {}, undefined);
+      setBusy(false);
+    } catch (e) {
+      const retry = el('button', 'retry', 'Retry');
+      retry.type = 'button';
+      const line = add([`Could not start the database: ${errText(e)} `, retry], 'bad');
+      retry.addEventListener('click', () => {
+        line.remove();
+        void start();
+      });
+      say('Could not start the database');
+    }
+  }
+
+  draw();
+  renderTable();
+  return {
+    opened() {
+      away = false;
+      if (!started) {
+        started = true;
+        void start();
+      }
+      if (stick) log.scrollTop = log.scrollHeight;
+    },
+    pause() {
+      away = true;
+      pause();
+    },
+  };
 }

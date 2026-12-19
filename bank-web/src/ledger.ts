@@ -11,21 +11,35 @@ export class ApiException extends Error {
 /** Test seam, not in the Java code: thrown from a hook to abandon the transaction on purpose. */
 export class CrashSignal extends Error {}
 
+/** What an observer is told after each statement that succeeded. */
+export interface StatementEvent {
+  sql: string // as displayed: whitespace collapsed, values filled in
+  fields: { name: string }[]
+  rows: Record<string, unknown>[]
+  affectedRows?: number
+}
+export type Observer = (e: StatementEvent) => Promise<void>
+
 /** One connection plus a log of every statement run, parameters inlined for display only. */
 export class Session {
-  constructor(readonly db: PGlite, readonly trace: string[]) {}
+  constructor(readonly db: PGlite, readonly trace: string[], readonly observer?: Observer) {}
+  private async exe(sql: string, params: unknown[]) {
+    const shown = display(sql, params)
+    this.trace.push(shown)
+    const r = await this.db.query<Record<string, unknown>>(sql, params)
+    if (this.observer) {
+      await this.observer({ sql: shown, fields: r.fields, rows: r.rows, affectedRows: r.affectedRows })
+    }
+    return r
+  }
   async q<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
-    this.trace.push(display(sql, params))
-    const r = await this.db.query<T>(sql, params)
-    return r.rows
+    return (await this.exe(sql, params)).rows as T[]
   }
   async run(sql: string, params: unknown[] = []) {
-    this.trace.push(display(sql, params))
-    return this.db.query(sql, params)
+    return this.exe(sql, params)
   }
   async exec(sql: string): Promise<void> {
-    this.trace.push(display(sql, []))
-    await this.db.query(sql)
+    await this.exe(sql, [])
   }
 }
 
@@ -50,15 +64,9 @@ export interface TransferView {
 }
 export interface Outcome { status: number; body: unknown }
 export interface Reply { status: number; body: string; replayed: boolean }
-/** Test seams, not in the Java code. Each is called at a fixed point and changes nothing unless it throws. */
+/** Test seam, not in the Java code: called after the debit UPDATE; changes nothing unless it throws. */
 export interface Hooks {
-  afterBegin?: () => Promise<void>   // after BEGIN
-  afterClaim?: () => Promise<void>   // after the idempotency key insert (first use of the key only)
-  afterLock?: () => Promise<void>    // after both accounts are locked
-  afterCheck?: () => Promise<void>   // after the currency and funds checks pass
-  afterDebit?: () => Promise<void>   // after the debit UPDATE: the debit is written, the credit is not
-  afterCredit?: () => Promise<void>  // after the credit UPDATE
-  afterHistory?: () => Promise<void> // after both entries rows
+  afterDebit?: () => Promise<void>   // the debit is written, the credit is not
 }
 
 export function uuid(): string {
@@ -78,15 +86,14 @@ export function hash(...parts: (string | number)[]): string {
 // Mirrors Idempotency.run + Idempotency.claimAndRun: one READ COMMITTED transaction that claims the key,
 // does the work, saves the response on the key and commits. Any throw rolls everything back, key included.
 export async function runIdempotent(
-  s: Session, key: string, requestHash: string, work: () => Promise<Outcome>, hooks: Hooks = {},
+  s: Session, key: string, requestHash: string, work: () => Promise<Outcome>,
 ): Promise<Reply> {
   if (typeof key !== 'string' || key.length < 1 || key.length > 128) {
     throw new ApiException(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header is required (1 to 128 characters)')
   }
   await s.exec('BEGIN')
   try {
-    if (hooks.afterBegin) await hooks.afterBegin()
-    const reply = await claimAndRun(s, key, requestHash, work, hooks)
+    const reply = await claimAndRun(s, key, requestHash, work)
     await s.exec('COMMIT') // deferred constraint triggers run here
     return reply
   } catch (e) {
@@ -96,7 +103,7 @@ export async function runIdempotent(
 }
 
 async function claimAndRun(
-  s: Session, key: string, requestHash: string, work: () => Promise<Outcome>, hooks: Hooks,
+  s: Session, key: string, requestHash: string, work: () => Promise<Outcome>,
 ): Promise<Reply> {
   const claimed = await s.run(
     `INSERT INTO idempotency_keys (key, request_hash) VALUES ($1, $2)
@@ -110,7 +117,6 @@ async function claimAndRun(
     }
     return { status: stored.response_status, body: stored.response_body, replayed: true }
   }
-  if (hooks.afterClaim) await hooks.afterClaim()
   const outcome = await work()
   const body = JSON.stringify(outcome.body)
   await s.q('UPDATE idempotency_keys SET response_status = $1, response_body = $2::jsonb WHERE key = $3',
@@ -138,7 +144,6 @@ export async function transfer(
 ): Promise<TransferView> {
   sameAccountCheck(fromId, toId)
   const locked = await lockInOrder(s, fromId, toId)
-  if (hooks.afterLock) await hooks.afterLock()
   return move(s, 'TRANSFER', customer(locked.get(fromId)!), customer(locked.get(toId)!), amount, currency, hooks)
 }
 
@@ -166,7 +171,6 @@ async function move(
 ): Promise<TransferView> {
   checkCurrency(from, to, currency)
   checkAvailable(from, amount)
-  if (hooks.afterCheck) await hooks.afterCheck()
 
   const id = uuid()
   const [t] = await s.q<{ created_at: Date }>(
@@ -179,11 +183,9 @@ async function move(
     [amount, 0, from.id])
   if (hooks.afterDebit) await hooks.afterDebit() // test seam for crash mode: the debit is written, the credit is not
   await s.q('UPDATE accounts SET balance_minor = balance_minor + $1 WHERE id = $2', [amount, to.id])
-  if (hooks.afterCredit) await hooks.afterCredit()
 
   await insertEntry(s, id, from.id, -amount, from.balance - amount)
   await insertEntry(s, id, to.id, amount, to.balance + amount)
-  if (hooks.afterHistory) await hooks.afterHistory()
   return {
     id, kind, fromAccountId: from.id, toAccountId: to.id, amountMinor: amount, currency,
     reversesTransferId: null, holdId: null, createdAt: new Date(t.created_at).toISOString(),

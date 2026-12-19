@@ -1,3 +1,9 @@
+/** Where an arrow, Home or End key moves to in a row of `n` tabs (wrapping), or null for any other key. */
+export function tabTarget(key: string, i: number, n: number): number | null {
+  const to = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 } as Record<string, number>)[key];
+  return to === undefined ? null : (to + n) % n;
+}
+
 /** The Terminal and Database tabs in the Mac window. Arrow keys move between them, as in any tab list. */
 export function mountTabs(onChange: (panelId: string) => void = () => {}): void {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role=tab]')];
@@ -16,10 +22,10 @@ export function mountTabs(onChange: (panelId: string) => void = () => {}): void 
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => show(tab));
     tab.addEventListener('keydown', (e) => {
-      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (to === undefined) return;
+      const to = tabTarget(e.key, i, tabs.length);
+      if (to === null) return;
       e.preventDefault();
-      const next = tabs[(to + tabs.length) % tabs.length];
+      const next = tabs[to];
       next.focus();
       show(next);
     });

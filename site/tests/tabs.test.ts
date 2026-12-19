@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountTabs } from '../src/tabs';
+import { mountTabs, tabTarget } from '../src/tabs';
 
 const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
 const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)![1].replace(/<script[\s\S]*?<\/script>/g, '');
@@ -127,5 +127,15 @@ describe('tabs', () => {
       expect(owner!.getAttribute('role')).toBe('tab');
       expect(owner!.getAttribute('aria-controls')).toBe(p.id);
     }
+  });
+});
+
+describe('tabTarget', () => {
+  it('moves and wraps, and ignores other keys', () => {
+    expect(tabTarget('ArrowRight', 3, 4)).toBe(0);
+    expect(tabTarget('ArrowLeft', 0, 4)).toBe(3);
+    expect(tabTarget('Home', 2, 4)).toBe(0);
+    expect(tabTarget('End', 0, 4)).toBe(3);
+    expect(tabTarget('a', 0, 4)).toBeNull();
   });
 });

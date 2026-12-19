@@ -8,8 +8,8 @@ import {
 
 const NAMES: Name[] = ['sam', 'mia']
 const MAX_AMOUNT = 100000
-const MAX_SQL_CHARS = 2000
-const MAX_ROWS = 50
+export const MAX_SQL_CHARS = 2000
+export const MAX_ROWS = 50
 
 interface Ids { sam: string; mia: string }
 
@@ -38,7 +38,7 @@ async function readBalances(s: Session, ids: Ids): Promise<Balances> {
   return { sam: by.get(ids.sam)!, mia: by.get(ids.mia)! }
 }
 
-function cell(v: unknown): string {
+export function cell(v: unknown): string {
   if (v === null || v === undefined) return 'NULL'
   if (v instanceof Date) return v.toISOString()
   if (typeof v === 'object') return JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x))
@@ -54,6 +54,27 @@ function validate(req: PayRequest): string | null {
     return 'An idempotency key is required (1 to 128 characters).'
   if (req.idempotencyKey.length > 128) return 'The idempotency key is too long (128 characters at most).'
   return null
+}
+
+/** Runs one statement typed by the visitor, with the terminal's limits. Never leaves a transaction open. */
+export async function runVisitorSql(db: PGlite, text: string): Promise<SqlResult> {
+  const fail = (error: string): SqlResult => ({ ok: false, columns: [], rows: [], rowCount: 0, error })
+  if (typeof text !== 'string' || text.trim() === '') return fail('Type one SQL statement.')
+  if (text.length > MAX_SQL_CHARS) return fail(`That statement is too long (${MAX_SQL_CHARS} characters at most).`)
+  try {
+    const r = await db.query<unknown[]>(text, [], { rowMode: 'array' })
+    const columns = r.fields.map((f) => f.name)
+    const rows = r.rows.slice(0, MAX_ROWS).map((row) => row.map(cell))
+    const rowCount = columns.length > 0 ? r.rows.length : (r.affectedRows ?? 0)
+    return { ok: true, columns, rows, rowCount }
+  } catch (e) {
+    const msg = (e as Error).message
+    if (/multiple commands/i.test(msg)) return fail('Only one statement at a time, please.')
+    return fail(msg)
+  } finally {
+    // Never leave a transaction open (a lone BEGIN, or a failure inside one).
+    await db.query('ROLLBACK').catch(() => {})
+  }
 }
 
 export async function createBank(): Promise<Bank> {
@@ -107,25 +128,7 @@ export async function createBank(): Promise<Bank> {
     return { ...result, balances, trace }
   }
 
-  async function sqlNow(text: string): Promise<SqlResult> {
-    const fail = (error: string): SqlResult => ({ ok: false, columns: [], rows: [], rowCount: 0, error })
-    if (typeof text !== 'string' || text.trim() === '') return fail('Type one SQL statement.')
-    if (text.length > MAX_SQL_CHARS) return fail(`That statement is too long (${MAX_SQL_CHARS} characters at most).`)
-    try {
-      const r = await state.db.query<unknown[]>(text, [], { rowMode: 'array' })
-      const columns = r.fields.map((f) => f.name)
-      const rows = r.rows.slice(0, MAX_ROWS).map((row) => row.map(cell))
-      const rowCount = columns.length > 0 ? r.rows.length : (r.affectedRows ?? 0)
-      return { ok: true, columns, rows, rowCount }
-    } catch (e) {
-      const msg = (e as Error).message
-      if (/multiple commands/i.test(msg)) return fail('Only one statement at a time, please.')
-      return fail(msg)
-    } finally {
-      // Never leave a transaction open (a lone BEGIN, or a failure inside one).
-      await state.db.query('ROLLBACK').catch(() => {})
-    }
-  }
+  const sqlNow = (text: string) => runVisitorSql(state.db, text)
 
   return {
     balances: () => serial(() => readBalances(new Session(state.db, []), state.ids)),

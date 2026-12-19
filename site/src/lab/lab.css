@@ -1,64 +1,61 @@
-.lab{height:100%;display:flex;flex-direction:column;padding:12px 14px;color:#f2f2f2;font-size:14.5px;line-height:1.45}
+/* The Database tab. Same window, same monospace and colours as the terminal next to it. */
+.lab{height:100%;display:flex;flex-direction:column;overflow:hidden;background:#1e1e1e;color:#f2f2f2;font:13.5px/1.5 "SF Mono",SFMono-Regular,ui-monospace,Menlo,Monaco,Consolas,monospace;font-variant-ligatures:none}
 .lab [hidden]{display:none!important}
-.lab :focus-visible{outline:2px solid #f2f2f2;outline-offset:2px}
-.lab .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px}
-.lab .runs,.lab .ctl{display:flex;gap:6px}
-.lab button{background:#48484b;color:#f2f2f2;border-radius:6px;padding:5px 11px;font-size:13.5px;font-weight:500;text-align:center;transition:background-color .15s}
-.lab .runs button{background:#f2f2f2;color:#1e1e1e}
-.lab .ctl button{min-width:58px}
-.lab button:hover{background:#5c5c60}
-.lab .runs button:hover{background:#d4d4d6}
-.lab button[aria-disabled="true"]{opacity:.4;cursor:default}
-.lab .intro{margin-top:16px;font-size:17px;color:#d4d4d6}
-.lab .note{color:#b9b9bb}
-.lab .note:not(:empty){margin-top:10px}
-.lab .panel{flex:1;min-height:0;display:flex;flex-direction:column}
-.lab .live{display:grid;grid-template-columns:1fr;margin-top:12px}
-.lab .stepno{color:#b9b9bb;font-size:13px}
-.lab .said{font-size:18px;line-height:1.35;font-weight:560;letter-spacing:-.008em;min-height:2.7em;text-wrap:pretty}
-.lab .cards{display:flex;gap:8px;margin:4px 0 8px}
-.lab .card{border-radius:6px;background:#2d2d2f;padding:3px 9px;font-size:13.5px}
-.lab .card b,.lab .card .state{font-weight:600}
-.lab .card span:not(.state){color:#b9b9bb}
-.lab .card.waiting{background:#5a4208}
-.lab .card.waiting span:not(.state){color:#f2f2f2}
-.lab .card.paid .state{color:#7ee2a0}
-.lab .card.refused .state{color:#ff8b80}
-.lab .tables{display:grid;grid-template-columns:1.5fr 1fr;gap:0 20px;align-items:start}
-.lab .hisbox{height:120px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#555 transparent}
-.lab table{width:100%;table-layout:fixed;border-collapse:collapse}
-.lab caption{text-align:left;font-weight:600;padding-bottom:2px}
-/* column names are for screen readers; the cells explain themselves */
-.lab thead th{height:0;padding:0;border:0;font-size:0;line-height:0}
-.lab td,.lab tbody th{height:30px;padding:0 8px;text-align:left;font-weight:400;border-top:1px solid #3a3a3c;white-space:nowrap}
-.lab .acc td,.lab .acc tbody th{height:44px}
-.lab tbody th{font-weight:600}
-.lab .acc thead th:first-child{width:15%}
-.lab .acc thead th:nth-child(2){width:36%}
-.lab tr.locked>*{background:#5a4208;border-top-color:#8a6a1c}
-.lab tr.locked>:last-child{font-weight:600}
-.lab .padlock{width:15px;height:15px;vertical-align:-2px;color:#ffcf5c}
-.lab .open{color:#b9b9bb}
-.lab .money{font-weight:600}
-.lab .money.up{color:#7ee2a0}
-.lab .money.down{color:#ffb3ab}
-.lab s{color:#c9c9cc;font-size:13px}
-.lab tr.fresh>*{background:#1d4a2c;border-top-color:#2f6e45}
-.lab tr.none td,.lab tr.pad td{color:#b9b9bb;border-top-color:transparent}
-.lab .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.lab .sqlhead{font-weight:600;margin-top:8px}
-.lab .sql{flex:1;min-height:0;margin:2px 0 0;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#d4d4d6;
- font:12.5px/1.5 "SF Mono",SFMono-Regular,ui-monospace,Menlo,Monaco,Consolas,monospace;font-variant-ligatures:none;scrollbar-width:thin;scrollbar-color:#555 transparent}
-.lab .sql mark{background:none;color:#ffcf5c;font-weight:700}
-.lab .sql .none{color:#b9b9bb}
-.lab .cap{color:#a9a9ac;font-size:12px;margin-top:6px}
+.lab button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.lab :focus-visible{outline:2px solid #f2f2f2;outline-offset:-2px}
+.lab .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.lab .bar2{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 6px;padding:0 10px;background:#2a2a2c;box-shadow:inset 0 -1px #000}
+.lab .ttabs{display:flex;flex-wrap:wrap;gap:0 2px}
+.lab .bar2 button{font:500 13px/22px -apple-system,BlinkMacSystemFont,"Instrument Sans",sans-serif}
+.lab .ttabs button{padding:4px 5px 3px;color:#b9b9bb;border-bottom:2px solid transparent;white-space:nowrap}
+.lab .ttabs button:hover{color:#f2f2f2}
+.lab .ttabs button[aria-selected=true]{color:#f2f2f2;border-bottom-color:#9d9d9d}
+.lab .ttabs .n{color:#a9a9ac}
+.lab .acts{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;padding:3px 0}
+.lab .acts button{padding:0 7px;border:1px solid #626266;border-radius:4px;background:#38383a;color:#f2f2f2;text-align:center;white-space:nowrap}
+.lab .acts button:hover:not(:disabled){background:#48484b}
+.lab .acts button:disabled{background:none;border-color:#48484b;color:#a9a9ac;cursor:default}
+
+.lab .area{flex:none;height:130px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;box-shadow:inset 0 -1px #38383a}
+.lab table{border-collapse:separate;border-spacing:0;min-width:100%;white-space:nowrap}
+.lab th{position:sticky;top:0;z-index:1;background:#2a2a2c;color:#b9b9bb;font-weight:400;text-align:left;padding:0 10px;box-shadow:inset 0 -1px #38383a}
+.lab td{padding:0 10px;max-width:24ch;overflow:hidden;text-overflow:ellipsis}
+.lab tr.lk td:first-child{max-width:none}
+.lab td.num{text-align:right}
+.lab td.null{color:#a9a9ac}
+.lab td.hi,.lab tr.new td{background:#1d3d2b;color:#aef0c6}
+.lab tr.lk td{background:#43361a;color:#ffcf5c}
+.lab tr.lk td .who{font-weight:600}
+.lab tr.lk td.hi{background:#1d3d2b;color:#aef0c6}
+
+.lab .console{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 12px;cursor:text}
+.lab .clog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.lab .ln{white-space:pre-wrap;overflow-wrap:anywhere;animation:line .18s ease-out}
+.lab .ln.tbl{white-space:pre;overflow-wrap:normal}
+.lab .dim,.lab .cmt{color:#a9a9ac}
+.lab .bad{color:#ff8b80}
+.lab .retry{display:inline;text-decoration:underline;color:#f2f2f2}
+.lab .k-kw{color:#c9a7ff}
+.lab .k-strong{color:#ffcf5c;font-weight:700}
+.lab .k-str{color:#7ee2a0}
+.lab .k-num{color:#ffb27a}
+.lab .k-cmt{color:#a9a9ac}
+.lab .p1{color:#7cc0ff}
+.lab .p2{color:#ff9ecb}
+
+.lab .cprompt{flex:none;display:flex;gap:1ch}
+.lab .cprompt>span:first-child{white-space:nowrap}
+.lab .cfield{position:relative;flex:1;min-width:0}
+.lab .cfield input{position:absolute;inset:0;width:100%;border:0;outline:0;background:none;padding:0;color:transparent;caret-color:transparent;font:inherit}
+.lab .cfield input::placeholder{color:transparent}
+.lab .mirror{display:block;white-space:pre;overflow:hidden}
+.lab .mirror .hint{color:#8e8e92}
+.lab .cur{outline:1px solid #9d9d9d;outline-offset:-1px}
+.lab .cprompt.on .cur{background:#9d9d9d;color:#1e1e1e;outline:0;animation:labblink 1.1s steps(1) infinite}
+@keyframes labblink{50%{background:none;color:inherit}}
+
 @media(max-width:700px){
- .lab{height:auto;min-height:310px}
- .lab button{padding:8px 11px}
- .lab .said{font-size:17px;min-height:calc(1.35em * 4)}
- .lab .cards{flex-direction:column;align-items:flex-start;gap:4px}
- .lab .acc td:last-child{white-space:normal;line-height:1.25}
- .lab .acc thead th:nth-child(2){width:42%}
- .lab .tables{grid-template-columns:1fr;gap:12px}
- .lab .sql{flex:none;height:130px}
+ .lab{height:520px;font-size:12.5px}
+ .lab .cfield input{font-size:16px}
 }
