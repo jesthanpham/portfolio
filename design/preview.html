@@ -1,22 +1,21 @@
 <!DOCTYPE html>
-<!-- Source of site/public/preview.png, the link preview image. From the repo root:
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --window-size=1200,630 --screenshot="$PWD/site/public/preview.png" "file://$PWD/design/preview.html" -->
+<!-- Source of site/public/preview-2x.png, the link preview image. From the repo root:
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --window-size=1200,630 --force-device-scale-factor=2 --screenshot="$PWD/site/public/preview-2x.png" "file://$PWD/design/preview.html" -->
 <html lang="en"><meta charset="utf-8"><title>Link preview</title>
 <style>
 @font-face{font-family:"Instrument Sans";font-weight:400 700;src:url("fonts/instrument-sans-latin.woff2") format("woff2")}
 *{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;overflow:hidden;background:#fff;color:#15181a;padding:52px 64px 0;font-family:"Instrument Sans",sans-serif}
-h1{font-size:60px;line-height:1.1;font-weight:520;letter-spacing:-.022em}
-h1+p{font-size:32px;color:#525a5f;margin:8px 0 34px}
+body{width:1200px;height:630px;overflow:hidden;background:#fff;color:#15181a;padding:44px 56px 0;font-family:"Instrument Sans",sans-serif}
+h1{font-size:104px;line-height:1.05;font-weight:520;letter-spacing:-.022em}
+h1+p{font-size:43px;line-height:1.25;color:#525a5f;margin:10px 0 36px}
 .win{height:460px;border-radius:16px;overflow:hidden;background:#1e1e1e;color:#f2f2f2;box-shadow:0 0 0 1px rgba(0,0,0,.28),0 24px 60px -12px rgba(0,0,0,.35)}
-.bar{height:44px;background:#38383a;display:flex;align-items:center;gap:11px;padding-left:18px}
-.bar i{width:16px;height:16px;border-radius:50%;background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
-pre{padding:22px 26px;font:30px/1.5 "SF Mono",Menlo,monospace;white-space:pre-wrap}
+.bar{height:52px;background:#38383a;display:flex;align-items:center;gap:11px;padding-left:18px}
+.bar i{width:20px;height:20px;border-radius:50%;background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
+pre{padding:26px 32px;font:44px/1.5 "SF Mono",Menlo,monospace;white-space:pre-wrap}
 .good{color:#7ee2a0}.bad{color:#ff8b80}.dim{color:#a9a9ac}
 </style>
 <h1>Benz Pham</h1><p>I build software you can try in your browser.</p>
 <div class="win"><div class="bar"><i></i><i></i><i></i></div>
-<pre>~ % bank pay sam mia 5 --crash
-<span class="bad">The payment was cut off halfway: $5.00 had left Sam and had not reached Mia yet.</span>
-<span class="good">The database undid the half-finished payment. Nothing is missing.</span>
-Sam $20.00   Mia $0.00</pre></div></html>
+<pre>~ % bank pay sam mia 5
+<span class="good">Paid $5.00 from Sam to Mia.</span>
+Sam $15.00   Mia $5.00</pre></div></html>
