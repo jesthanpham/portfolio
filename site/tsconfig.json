@@ -12,7 +12,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "baseUrl": ".",
-    "paths": { "bank-web": ["./src/adapters/bank-stub.ts"] },
+    "paths": { "bank-web": ["./src/adapters/bank-web.d.ts"] },
     "types": ["vite/client"]
   },
   "include": ["src", "tests", "vite.config.ts"]

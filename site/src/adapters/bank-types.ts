@@ -1,4 +1,4 @@
-// Contract B (bank-web). Kept here so the site type-checks whether or not ../bank-web exists yet.
+// What ../bank-web gives the terminal.
 export type Name = 'sam' | 'mia';
 export interface Balances { sam: number; mia: number }
 export interface PayRequest { from: Name; to: Name; amountMinor: number; idempotencyKey: string; crash?: boolean }

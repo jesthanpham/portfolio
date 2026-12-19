@@ -1,6 +1,5 @@
-// In-memory stand-in for bank-web. Same interface, no Postgres. Used until USE_REAL_BANK is flipped in vite.config.ts.
-import type { AuditResult, Balances, Bank, PayRequest, PayResult, SqlResult } from './bank-types';
-import type { Lab } from './lab-types';
+// A small in-memory bank for the terminal tests. The site itself always uses the real one in ../bank-web.
+import type { AuditResult, Balances, Bank, PayRequest, PayResult, SqlResult } from '../src/adapters/bank-types';
 
 export async function createBank(): Promise<Bank> {
   let bal: Balances = { sam: 2000, mia: 0 };
@@ -37,13 +36,5 @@ export async function createBank(): Promise<Bank> {
       return { ok: false, columns: [], rows: [], rowCount: 0, error: 'The stand-in bank has no SQL engine.' };
     },
     reset: fresh,
-  };
-}
-
-// The Database tab needs the real engine; the stand-in has none, so the tab shows its error message.
-export async function createDatabase(): Promise<{ bank: Bank; lab: Lab }> {
-  return {
-    bank: await createBank(),
-    get lab(): Lab { throw new Error('The stand-in bank has no Database tab.'); },
   };
 }

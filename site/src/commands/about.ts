@@ -8,7 +8,7 @@ const ABOUT: [string, string?][] = [
   ['VP of Marketing, Asian Canadians Association Carleton (ACAC)'],
   [' '],
   ['Looking for', 'dim'],
-  ['Software engineering and data engineering roles, summer 2027'],
+  ['Software engineering and data engineering internships, summer 2027'],
   [' '],
   ['Long term', 'dim'],
   ['I want to use AI to create the products of the future, and build things that benefit society.'],

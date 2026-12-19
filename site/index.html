@@ -1,42 +1,45 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Benz Pham</title>
-<meta name="description" content="Benz Pham builds software you can try right here in a terminal, with nothing to install.">
+<title>Benz Pham | Computer science student, software and data engineering</title>
+<meta name="description" content="Computer science student at Carleton University, looking for software and data engineering internships for summer 2027. Try my projects in your browser.">
 <link rel="canonical" href="https://jesthanpham.github.io/portfolio/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Benz Pham">
-<meta property="og:title" content="Benz Pham">
-<meta property="og:description" content="Software you can try right in your browser, with nothing to install.">
+<meta property="og:title" content="Benz Pham | Software and data engineering">
+<meta property="og:description" content="Computer science student at Carleton University, looking for software and data engineering internships for summer 2027. Try my projects in your browser.">
 <meta property="og:url" content="https://jesthanpham.github.io/portfolio/">
 <meta property="og:image" content="https://jesthanpham.github.io/portfolio/preview-2x.png">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="Benz Pham. I build software you can try in your browser. Below, a terminal shows a $5 payment from Sam to Mia.">
+<meta property="og:image:alt" content="Benz Pham. Computer science at Carleton, looking for software and data internships for summer 2027. Below, a terminal shows a $5 payment from Sam to Mia.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315181a'/%3E%3Cpath d='M9 11l6 5-6 5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17 22h7' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head><body><div class="in">
 <h1>I’m Benz Pham. I build software you can try right here, with nothing to install.</h1>
+<p class="intro">Computer science student at Carleton University (Honours, Co-op), graduating April 2029. Looking for software and data engineering internships for summer 2027.</p>
 <div class="links"><a href="https://github.com/jesthanpham">GitHub</a><a href="https://www.linkedin.com/in/benzjpham/">LinkedIn</a><a href="mailto:benzjpham@gmail.com">Email</a></div>
 
 <div class="win"><div class="bar"><span class="dots" aria-hidden="true"><i>×</i><i>−</i><i>+</i></span>benz — -zsh — 80×24</div>
 <div class="tabs" role="tablist" aria-label="Terminal window"><button type="button" role="tab" id="tab-term" aria-controls="term" aria-selected="true">Terminal</button><button type="button" role="tab" id="tab-db" aria-controls="lab" aria-selected="false" tabindex="-1">Database</button></div>
-<div class="panes"><div class="term" id="term" role="tabpanel" aria-labelledby="tab-term"><div class="log" id="log" tabindex="0" role="log" aria-label="Terminal output"></div>
+<div class="panes"><div class="term" id="term" role="tabpanel" aria-labelledby="tab-term"><div class="log" id="log" tabindex="0" role="log" aria-label="Terminal output"><div class="out dim">Press a button below to run my projects, or type help. Open Database to see the tables change.</div></div>
 <form class="prompt" id="prompt"><span><span class="host">visitor@benzpham </span>~ %</span><span class="field"><span id="mirror" aria-hidden="true"></span><input id="inp" aria-label="Type a command" placeholder="type help" autocomplete="off" autocapitalize="off" spellcheck="false"></span></form></div>
 <div class="lab" id="lab" role="tabpanel" aria-labelledby="tab-db" hidden></div></div></div>
+<noscript><p class="intro">The live demos need JavaScript. The code for every project is on <a href="https://github.com/jesthanpham">GitHub</a>.</p></noscript>
 
 <div class="try">
-<section><h2><button type="button" class="name" data-project="ledger" aria-haspopup="dialog">Payments Ledger</button><a class="gh" href="https://github.com/jesthanpham/payments-ledger" aria-label="Payments Ledger on GitHub">GitHub</a></h2><p>A small bank that keeps every cent, even when it crashes.</p><ul class="tags" aria-label="Built with"><li>Java</li><li>Spring Boot</li><li>PostgreSQL</li><li>Docker</li><li>Testcontainers</li><li>GitHub Actions</li></ul><div class="chips">
+<section><h2><button type="button" class="name" data-project="ledger" aria-haspopup="dialog">Payments Ledger</button><a class="gh" href="https://github.com/jesthanpham/payments-ledger" aria-label="Payments Ledger on GitHub">GitHub</a></h2><p>A small bank that keeps every cent, even when it crashes.</p><ul class="tags" aria-label="Built with"><li>Java</li><li>Spring Boot</li><li>PostgreSQL</li><li>Docker</li><li>Testcontainers</li><li>GitHub Actions</li></ul><p class="note">The demo is a browser version: the ledger’s real database rules, with the Java payment code rewritten in TypeScript.</p><div class="chips">
 <button type="button" data-cmd="bank pay sam mia 5" title="bank pay sam mia 5">Pay Mia $5</button>
-<button type="button" data-cmd="bank pay sam mia 5 --crash" title="bank pay sam mia 5 --crash">Crash it mid-payment</button>
+<button type="button" data-cmd="bank pay sam mia 5 --crash" title="bank pay sam mia 5 --crash">Simulate a crash</button>
 <button type="button" data-cmd="bank retry" title="bank retry">Send it again</button>
-<button type="button" data-cmd="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;" title="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;">Try to rewrite history</button></div></section>
+<button type="button" data-cmd="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;" title="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;">Try to rewrite history</button>
+<button type="button" data-cmd="bank cheat" title="bank cheat">Try to cheat</button></div></section>
 <section><h2><button type="button" class="name" data-project="qpc" aria-haspopup="dialog">Query Cost Predictor</button><a class="gh" href="https://github.com/jesthanpham/query-price-check" aria-label="Query Cost Predictor on GitHub">GitHub</a></h2><p>Tells you what a Shopify query costs before you send it.</p><ul class="tags" aria-label="Built with"><li>TypeScript</li><li>GraphQL</li><li>Node.js</li><li>Shopify Admin API</li><li>Vitest</li></ul><div class="chips">
 <button type="button" data-cmd="qpc estimate products-with-variants.graphql" title="qpc estimate products-with-variants.graphql">Price a query</button>
 <button type="button" data-cmd="qpc estimate too-expensive.graphql" title="qpc estimate too-expensive.graphql">Price a wasteful one</button></div></section>
 </div>
 
-<section class="more"><h2>Alternatively, check out my websites and other projects</h2><ul>
+<section class="more"><h2>More projects</h2><ul>
 <li><b><button type="button" class="name" data-project="fighterprints" aria-haspopup="dialog">Fighterprints</button></b><p>Draws each UFC fighter’s career as a fingerprint.</p><ul class="tags" aria-label="Built with"><li>Python</li><li>dbt</li><li>Dagster</li><li>PostgreSQL</li><li>Streamlit</li><li>Docker</li></ul><a href="https://fighterprints.up.railway.app">Open site</a></li>
 <li><b><button type="button" class="name" data-project="noseetranspo" aria-haspopup="dialog">NoSeeTranspo</button></b><p>Measures how late Ottawa’s buses and trains really are.</p><ul class="tags" aria-label="Built with"><li>Python</li><li>AWS Lambda</li><li>S3</li><li>BigQuery</li><li>dbt</li><li>Terraform</li></ul><a href="https://noseetranspo.benzpham.workers.dev">Open site</a></li>
 <li><b><button type="button" class="name" data-project="card" aria-haspopup="dialog">Digital Membership Card</button></b><p>Replaces a club’s plastic cards for about 150 members. Launching January 2027.</p><ul class="tags" aria-label="Built with"><li>TypeScript</li><li>React Native (Expo)</li><li>Firebase</li><li>Jest</li></ul><a href="https://github.com/jesthanpham/acac-membership">GitHub</a></li>

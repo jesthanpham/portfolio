@@ -1,6 +1,6 @@
 import type { AuditResult, Balances, Bank, Name, PayRequest, PayResult } from './types'
 import { ApiException, CrashSignal, Session, hash, integrity, runIdempotent, transfer } from './ledger'
-import { recorder } from './record'
+import { readTables, recorder } from './record'
 import { runVisitorSql } from './store'
 import type { Ids, Store } from './store'
 
@@ -89,8 +89,9 @@ export function bankOn(store: Store): Bank {
     pay: (req) => store.serial(() => payNow(req)),
     audit: () => store.serial(auditNow),
     sql: (text) => store.serial(async () => {
+      const before = await readTables(store.db)
       const result = await runVisitorSql(store.db, text)
-      store.note({ kind: 'sql', label: 'your SQL', sql: text, result })
+      store.note({ kind: 'sql', label: 'your SQL', sql: text, result, before })
       return result
     }),
     reset: () => store.serial(async () => {

@@ -26,7 +26,7 @@ export type LabEvent = LabStatement | LabWait | LabOutcome
 export type TerminalActivity =
   | { kind: 'payment'; label: string; events: LabEvent[] }
   | { kind: 'audit'; label: string; events: LabEvent[] }
-  | { kind: 'sql'; label: string; sql: string; result: SqlResult }
+  | { kind: 'sql'; label: string; sql: string; result: SqlResult; before: Tables }
   | { kind: 'reset'; label: string }
 
 const TABLES: { name: TableName; order: string[] }[] = [

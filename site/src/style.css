@@ -1,7 +1,7 @@
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/instrument-sans-latin.woff2") format("woff2")}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
-body{background:#fff;color:#15181a;font:17px/1.55 "Instrument Sans",system-ui,sans-serif;padding:96px 24px 72px}
+body{background:#fff;color:#15181a;font:17px/1.55 "Instrument Sans",system-ui,sans-serif;padding:64px 24px 72px}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
@@ -9,6 +9,7 @@ ul{list-style:none;padding:0}
 :focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .in{max-width:760px;margin:auto}
 h1{font-size:44px;line-height:1.12;font-weight:520;letter-spacing:-.022em;text-wrap:balance}
+.intro{max-width:34em;margin-top:16px;color:#3a4044}
 .links{display:flex;flex-wrap:wrap;gap:6px 24px;margin:24px 0 48px;color:#525a5f}
 
 /* the Mac terminal window */
@@ -43,7 +44,7 @@ h1{font-size:44px;line-height:1.12;font-weight:520;letter-spacing:-.022em;text-w
 @keyframes blink{50%{background:none;color:inherit}}
 .out{animation:line .18s ease-out}
 @keyframes line{from{opacity:0;transform:translateY(3px)}}
-h1,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+h1,.intro,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 .links{animation-delay:.08s}.try{animation-delay:.3s}.more,.contact{animation-delay:.38s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .win{animation:open .5s cubic-bezier(.2,.8,.2,1) .16s both;transform-origin:50% 60%}
@@ -60,7 +61,7 @@ h1,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 .try h2{font-size:21px;font-weight:560;letter-spacing:-.01em}
 .try p{color:#525a5f;margin:2px 0 14px}
 .gh{margin-left:10px;font-size:14px;font-weight:500;letter-spacing:0;color:#525a5f}
-.try .note{font-size:14px;margin:-8px 0 14px}
+.try .note{font-size:14px;margin:-4px 0 14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:#15181a;color:#fff;border-radius:9px;padding:9px 14px;font-size:15.5px;font-weight:500}
 .chips button:hover{background:#3a4044}

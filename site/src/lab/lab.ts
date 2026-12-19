@@ -3,14 +3,14 @@ import type { Grid, Lab, LabEvent, TableName, Tables, TerminalActivity } from '.
 import type { SqlResult } from '../adapters/bank-types';
 import { History } from '../terminal/history';
 import { tabTarget } from '../tabs';
-import { cellKey, changed, commentsFor, diffTables, highlightSql, isNumeric, psqlTable, TABLE_NAMES, tagFor } from './pure';
-import type { GridDiff, Tok } from './pure';
+import { beatMs, cellKey, changed, columnOrder, commentsFor, diffTables, HELP_LINES, isNumeric, metaCommand, psqlLines, shorten, sqlLines, STEP_MS, SLOW_MS, TABLE_NAMES, tagFor, WAIT_MS } from './pure';
+import type { GridDiff, Piece, Seg } from './pure';
 
-export const STEP_MS = 900;
-export const WAIT_MS = 2500;
+export { STEP_MS, SLOW_MS, WAIT_MS, shorten };
 export const MAX_LINES = 400;
 export const STARTING = 'Opening the Postgres database in your browser...';
 const HINT = 'SELECT * FROM accounts;';
+export const FIRST_HINT = '-- press "Run two at once" to watch one payment wait for another';
 const PROMPT = 'ledger=#';
 const PADLOCK = '\u{1F512}';
 
@@ -27,12 +27,6 @@ const empty = (): Tables => ({
   transfers: { columns: [], rows: [] }, idempotency_keys: { columns: [], rows: [] },
 });
 const noDiff = (): Record<TableName, GridDiff> => diffTables(undefined, empty());
-
-/** Long ids, hashes and JSON are cut short; the full value stays in the cell's title. */
-export function shorten(v: string): string {
-  if (v.length > 12 && (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v) || /^[0-9a-f]{16,}$/i.test(v) || /^[{[]/.test(v))) return v.slice(0, 8) + '\u2026';
-  return v;
-}
 
 /** The toolbar, the open table, and a console with a real prompt. `load` starts the database; it runs on the first `opened()` only. */
 export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(): void; pause(): void } {
@@ -89,7 +83,11 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   inp.autocapitalize = 'off';
   inp.spellcheck = false;
   field.append(mirror, inp);
-  form.append(ps, field);
+  const fullBtn = el('button', 'full', 'full SQL');
+  fullBtn.type = 'button';
+  fullBtn.setAttribute('aria-pressed', 'false');
+  fullBtn.title = 'Show whole ids, hashes and JSON in the console';
+  form.append(ps, field, fullBtn);
   const consoleEl = el('div', 'console');
   consoleEl.append(log, form);
 
@@ -111,6 +109,11 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   let queue: { ev: LabEvent; comments: string[] }[] = [];
   let twoPayments = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let runBefore: Tables | undefined; // the tables as they were when the current run began
+  let sawActivity = false; // the terminal has done something, or the visitor has: no first hint
+  let hinted = false;
+  let full = false; // the console shows whole ids, hashes and JSON
+  const blocks: { els: HTMLElement[]; render(full: boolean): (Node | string)[][] }[] = [];
   let paused = false;
   let away = false; // the visitor is on the other tab
   let stick = true;
@@ -118,6 +121,8 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   const history = new History();
 
   // --- table area
+  const phone = matchMedia('(max-width: 700px)');
+  phone.addEventListener?.('change', () => renderTable());
   function renderTable() {
     for (const n of TABLE_NAMES) {
       const b = tabEls.get(n)!;
@@ -129,18 +134,21 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     area.setAttribute('aria-labelledby', `lab-tab-${shown}`);
     const g: Grid = tables[shown], d = hi[shown];
     const cap = el('caption', 'sr', shown);
+    const order = columnOrder(shown, g.columns, phone.matches);
+    const idCol = Math.max(0, g.columns.indexOf('id'));
     const head = el('tr');
-    for (const c of g.columns) {
-      const th = el('th', undefined, c);
+    for (const c of order) {
+      const th = el('th', undefined, g.columns[c]);
       th.scope = 'col';
       head.append(th);
     }
     const body = g.rows.map((row, r) => {
       const tr = el('tr');
-      const lock = shown === 'accounts' ? locks[row[0]] : undefined;
+      const lock = shown === 'accounts' ? locks[row[idCol]] : undefined;
       if (d.newRows.has(r)) tr.className = 'new';
       if (lock) tr.classList.add('lk');
-      row.forEach((v, c) => {
+      order.forEach((c, p) => {
+        const v = row[c];
         const td = el('td');
         const short = shorten(v);
         td.textContent = short;
@@ -148,9 +156,10 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
         if (isNumeric(v)) td.classList.add('num');
         if (v === 'NULL') td.classList.add('null');
         if (d.cells.has(cellKey(r, c))) td.classList.add('hi');
-        if (c === 0 && lock) {
+        if (p === 0 && lock) {
           const pad = el('span', 'pad', PADLOCK);
           pad.setAttribute('aria-hidden', 'true');
+          td.classList.add('lkc');
           td.prepend(pad, ' ');
           td.append(el('span', 'who', ` payment ${lock}`));
         }
@@ -219,34 +228,71 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   const say = (t: string) => { live.textContent = t; };
 
   const span = (t: string, c: string) => el('span', c, t);
-  /** Prints SQL with coloured keywords, one console line per line of SQL. `lead` goes before the first line. */
-  function printSql(sql: string, lead: Node | string, pad: number) {
-    const lines: Tok[][] = [[]];
-    for (const t of highlightSql(sql)) {
-      t.text.split('\n').forEach((part, i) => {
-        if (i) lines.push([]);
-        if (part) lines[lines.length - 1].push({ text: part, cls: t.cls });
-      });
-    }
-    lines.forEach((toks, i) => {
-      const lead2: Node | string = i === 0 ? lead : ' '.repeat(pad);
-      add([lead2, ...toks.map((t) => (t.cls ? span(t.text, 'k-' + t.cls) : t.text))], 'sql');
-    });
+  const cut = (text: string, whole: string, cls = '') => {
+    const e = el('span', 'cut' + (cls ? ' ' + cls : ''), text);
+    e.title = whole;
+    e.dataset.full = whole;
+    return e;
+  };
+  const piece = (p: Piece): Node | string => {
+    const cls = p.cls ? 'k-' + p.cls : '';
+    return p.full ? cut(p.text, p.full, cls) : cls ? span(p.text, cls) : p.text;
+  };
+  const segment = (s: Seg): Node | string => (s.full ? cut(s.text, s.full) : s.text);
+
+  /** Prints a block of lines that can be drawn again, short or in full, when the "full SQL" toggle changes. */
+  function addBlock(render: (full: boolean) => (Node | string)[][], cls: string) {
+    const els = render(full).map((parts) => add(parts, cls));
+    blocks.push({ els, render });
+    while (blocks.length && !blocks[0].els.some((e) => e.isConnected)) blocks.shift();
+  }
+
+  /** Prints SQL with coloured keywords, one console line per line of SQL. `lead` makes what goes before the first line. */
+  function printSql(sql: string, lead: () => Node | string, pad: number) {
+    addBlock((f) => sqlLines(sql, f).map((pieces, i) => [i === 0 ? lead() : ' '.repeat(pad), ...pieces.map(piece)]), 'sql');
   }
   const printText = (text: string, cls = '') => { for (const l of text.split('\n')) add([l], cls); };
 
   function printGrid(g: Grid) {
-    const t = psqlTable(g);
-    if (t) printText(t, 'tbl');
+    if (g.columns.length) addBlock((f) => psqlLines(g, f).map((segs) => segs.map(segment)), 'tbl');
   }
 
-  function lead(payment: 1 | 2 | null): { node: Node | string; pad: number } {
+  const prompt = () => span(PROMPT + ' ', 'dim');
+  function lead(payment: 1 | 2 | null): { node: () => Node | string; pad: number } {
     if (payment !== null && twoPayments) {
       const s = `payment ${payment} `;
-      return { node: span(s, 'p' + payment), pad: s.length };
+      return { node: () => span(s, 'p' + payment), pad: s.length };
     }
-    return { node: span(PROMPT + ' ', 'dim'), pad: PROMPT.length + 1 };
+    return { node: prompt, pad: PROMPT.length + 1 };
   }
+
+  fullBtn.addEventListener('click', () => {
+    full = !full;
+    fullBtn.setAttribute('aria-pressed', String(full));
+    for (const b of blocks) {
+      const lines = b.render(full);
+      lines.forEach((parts, i) => { if (b.els[i]?.isConnected) b.els[i].replaceChildren(...parts); });
+    }
+    say(full ? 'Console shows full values' : 'Console shows shortened values');
+  });
+  // Copying out of the console gives the whole value, not the shortened one.
+  log.addEventListener('copy', (e) => {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !e.clipboardData) return;
+    const range = sel.getRangeAt(0);
+    const at = range.commonAncestorContainer;
+    const cut = (at instanceof Element ? at : at.parentElement)?.closest<HTMLElement>('[data-full]');
+    if (cut) { // only a shortened value is selected, for example by a double-click
+      e.clipboardData.setData('text/plain', cut.dataset.full!);
+      return e.preventDefault();
+    }
+    const box = document.createElement('div');
+    box.append(range.cloneContents());
+    box.querySelectorAll<HTMLElement>('[data-full]').forEach((c) => c.replaceWith(c.dataset.full!));
+    const rows = box.querySelectorAll('.ln');
+    e.clipboardData.setData('text/plain', rows.length ? [...rows].map((r) => r.textContent).join('\n') : box.textContent ?? '');
+    e.preventDefault();
+  });
 
   // --- playback
   function printItem(it: { ev: LabEvent; comments: string[] }) {
@@ -261,9 +307,10 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     } else if (ev.kind === 'wait') {
       say(comments[0].replace(/^--\s*/, ''));
     } else {
-      say(`payment ${ev.payment}: ${ev.outcome}${ev.code ? ', ' + ev.code : ''}`);
+      say(comments[0]?.replace(/^--\s*/, '') ?? `payment ${ev.payment}: ${ev.outcome}${ev.code ? ', ' + ev.code : ''}`);
     }
-    apply(ev.tables, ev.locks);
+    // At the end of a payment both changed balances stay lit, compared with the tables from before the run.
+    apply(ev.tables, ev.locks, ev.kind === 'outcome' ? (runBefore ?? tables) : tables);
     if (ev.kind === 'outcome' && !picked && shown !== 'accounts') show('accounts', false); // end on the money
   }
 
@@ -279,7 +326,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     const it = queue.shift();
     if (!it) return controls();
     printItem(it);
-    if (queue.length) timer = setTimeout(step, it.ev.kind === 'wait' ? WAIT_MS : STEP_MS);
+    if (queue.length) timer = setTimeout(step, beatMs(it.ev));
     controls();
   }
 
@@ -297,6 +344,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   function play(events: LabEvent[], before: Tables | undefined) {
     const comments = commentsFor(events, before);
     twoPayments = events.some((e) => e.payment === 2);
+    runBefore = before;
     queue = events.map((ev, i) => ({ ev, comments: comments[i] }));
     paused = false;
     if (calm) return flush();
@@ -333,6 +381,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     if (!lab || busy) return;
     flush();
     picked = false;
+    sawActivity = true;
     const from = document.activeElement as HTMLElement | null;
     setBusy(true);
     work = work.then(fn).catch((e) => void add([`Something went wrong: ${errText(e)}`], 'bad')).finally(() => {
@@ -354,6 +403,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   reset.addEventListener('click', () => act(async () => {
     const t = await lab!.reset();
     add(['-- reset the database to its starting data'], 'cmt');
+    runBefore = undefined;
     apply(t, {}, undefined);
     say('Database reset');
   }));
@@ -376,10 +426,11 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     if (a.kind === 'reset') {
       tables = empty(); // the rows before it are gone, so nothing to compare with
     } else if (a.kind === 'sql') {
-      printSql(a.sql, span(PROMPT + ' ', 'dim'), PROMPT.length + 1);
+      printSql(a.sql, prompt, PROMPT.length + 1);
       printResult(a.sql, a.result);
     } else {
       const comments = a.kind === 'payment' ? commentsFor(a.events, tables) : [];
+      runBefore = a.events[0]?.tables ?? tables;
       a.events.forEach((ev, i) => printItem({ ev, comments: comments[i] ?? [] }));
     }
   }
@@ -388,14 +439,21 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   async function catchUp() {
     if (!lab || away) return;
     const { activity, tables: now } = await lab.terminal();
-    if (!activity.length) return;
+    if (!activity.length) {
+      if (!hinted && !sawActivity) {
+        hinted = true;
+        add([FIRST_HINT], 'cmt');
+      }
+      return;
+    }
+    sawActivity = true;
     flush();
     twoPayments = false;
     picked = false;
     stick = true;
     // On the first look the tables already hold the changes, so compare with the first statement the terminal ran.
     const first = activity[0];
-    const start = 'events' in first && first.events.length ? first.events[0].tables : tables;
+    const start = first.kind === 'sql' ? first.before : 'events' in first && first.events.length ? first.events[0].tables : tables;
     const before = activity.some((a) => a.kind === 'reset') ? undefined : start;
     activity.forEach(printActivity);
     picked = false;
@@ -407,11 +465,16 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     work = work.then(catchUp).catch((e) => void add([`Something went wrong: ${errText(e)}`], 'bad'));
   };
 
-  async function runSql(text: string) {
+  /** Runs one statement and prints it with its result. `echo` is what the visitor typed when it was a psql-style command. */
+  async function runSql(text: string, echo?: string) {
     flush();
     picked = false;
     stick = true;
-    printSql(text, span(PROMPT + ' ', 'dim'), PROMPT.length + 1);
+    if (echo !== undefined) {
+      add([prompt(), echo], 'sql');
+      add(['-- the query behind it:'], 'cmt');
+    }
+    printSql(text, prompt, PROMPT.length + 1);
     try {
       const r = await lab!.sql(text);
       if (!r.ok) {
@@ -421,6 +484,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
         return;
       }
       say(printResult(text, r));
+      if (echo?.startsWith('\\d ') && r.rowCount === 0) add([`-- no table named ${echo.slice(3).trim().replace(/;$/, '')}. Type \\dt to list the tables`], 'cmt');
       apply(r.tables, locks);
     } catch (e) {
       printText(`ERROR:  ${errText(e)}`, 'bad');
@@ -438,7 +502,18 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
     if (!lab) return void add(['The database is not ready yet.'], 'dim');
     flush();
     picked = false;
-    work = work.then(() => runSql(text));
+    sawActivity = true;
+    const meta = metaCommand(text);
+    if (meta?.kind === 'help') {
+      stick = true;
+      add([prompt(), text], 'sql');
+      for (const l of HELP_LINES) add([l], 'cmt');
+      say('Help is printed in the console');
+    } else if (meta?.kind === 'note') {
+      stick = true;
+      add([prompt(), text], 'sql');
+      add([meta.text], 'cmt');
+    } else work = work.then(() => (meta ? runSql(meta.query, text) : runSql(text)));
   });
   inp.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -458,7 +533,8 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   for (const e of ['input', 'keyup', 'click', 'select', 'focus']) inp.addEventListener(e, draw);
   inp.addEventListener('focus', () => form.classList.add('on'));
   inp.addEventListener('blur', () => form.classList.remove('on'));
-  consoleEl.addEventListener('click', () => {
+  consoleEl.addEventListener('click', (e) => {
+    if (fullBtn.contains(e.target as Node)) return;
     if (!getSelection()?.toString()) inp.focus({ preventScroll: true });
   });
 

@@ -5,7 +5,7 @@ export function tabTarget(key: string, i: number, n: number): number | null {
 }
 
 /** The Terminal and Database tabs in the Mac window. Arrow keys move between them, as in any tab list. */
-export function mountTabs(onChange: (panelId: string) => void = () => {}): void {
+export function mountTabs(onChange: (panelId: string) => void = () => {}): { open(panelId: string): void } {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role=tab]')];
 
   function show(tab: HTMLButtonElement) {
@@ -34,4 +34,14 @@ export function mountTabs(onChange: (panelId: string) => void = () => {}): void 
   // The buttons under the window type into the terminal, so bring it to the front first.
   const terminal = tabs.find((t) => t.getAttribute('aria-controls') === 'term');
   document.querySelectorAll('button[data-cmd]').forEach((b) => b.addEventListener('click', () => terminal && show(terminal)));
+
+  return {
+    /** Shows a tab by its panel id and moves keyboard focus to it, since the terminal's field is about to be hidden. */
+    open(panelId) {
+      const tab = tabs.find((t) => t.getAttribute('aria-controls') === panelId);
+      if (!tab) return;
+      show(tab);
+      tab.focus({ preventScroll: true });
+    },
+  };
 }

@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createBankCommand } from '../src/commands/bank';
-import { createBank as createStub } from '../src/adapters/bank-stub';
+import { createBank as createStub } from './bank-stub';
 import type { Bank, PayRequest, PayResult } from '../src/adapters/bank-types';
 import { Registry } from '../src/terminal/registry';
 import { Terminal } from '../src/terminal/terminal';
@@ -44,7 +45,7 @@ describe('bank command', () => {
   it('paid: sends cents and a uuid key', async () => {
     const { load, reqs } = await spy();
     expect(await setup(load).run('bank pay sam mia 5')).toEqual([
-      ['good', 'Paid $5.00 from Sam to Mia.'], ['', 'Sam $15.00   Mia $5.00'], ['dim', 'Next: bank retry'],
+      ['good', 'Paid $5.00 from Sam to Mia.'], ['', 'Sam $15.00   Mia $5.00'], ['dim', 'Next: bank retry. Its SQL is in the Database tab (type db).'],
     ]);
     expect(reqs[0]).toMatchObject({ from: 'sam', to: 'mia', amountMinor: 500 });
     expect(reqs[0].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
@@ -91,8 +92,9 @@ describe('bank command', () => {
       ['bad', 'The connection was cut before the payment was saved.'],
       ['dim', 'At that moment: Sam $15.00   Mia $5.00'],
       ['good', 'The database undid the half-finished payment. Nothing is missing.'],
+      ['dim', 'This crash is simulated. The Java version was tested by killing the real programs 200 times.'],
       ['', 'Sam $20.00   Mia $0.00'],
-      ['dim', 'Next: bank retry'],
+      ['dim', 'Next: bank retry. Its SQL is in the Database tab (type db).'],
     ]);
   });
 
@@ -159,7 +161,7 @@ describe('bank command', () => {
     let n = 0;
     const { bank } = await spy();
     const { run } = setup(async () => { if (n++ === 0) throw new Error('no wasm'); return bank; });
-    expect(await run('bank')).toEqual([['bad', 'The bank could not start in this browser.']]);
+    expect(await run('bank')).toEqual([['bad', 'The bank could not start. Check your connection, then try again.']]);
     expect((await run('bank'))[0][1]).toBe('Sam $20.00   Mia $0.00');
   });
 
@@ -170,4 +172,88 @@ describe('bank command', () => {
       expect(out[0][0]).toBe('bad');
       expect(reqs).toEqual([]);
     });
+});
+
+describe('bank cheat', () => {
+  const UPDATE = "UPDATE accounts SET balance_minor = 999999 WHERE name = 'Sam'";
+  async function cheater(over: Partial<Bank> = {}) {
+    const sqls: string[] = [];
+    let cheated = false;
+    const real = await createStub();
+    const bank: Bank = {
+      ...real,
+      balances: async () => (cheated ? { sam: 999999, mia: 0 } : real.balances()),
+      sql: async (t) => { sqls.push(t); cheated = true; return { ok: true, columns: [], rows: [], rowCount: 1 }; },
+      audit: async () => ({ ok: false, checks: [{ name: 'money in equals money out', violations: 1 }, { name: 'no negative balances', violations: 0 }] }),
+      reset: async () => { cheated = false; return real.reset(); },
+      ...over,
+    };
+    return { sqls, load: async () => bank };
+  }
+
+  it('really updates Sam with bank.sql, shows the SQL, runs the audit and names the check that caught it', async () => {
+    const { load, sqls } = await cheater();
+    const out = await setup(load).run('bank cheat');
+    expect(sqls).toEqual([UPDATE]);
+    expect(out).toContainEqual(['pre', UPDATE]);
+    expect(out).toContainEqual(['dim', 'UPDATE 1']);
+    expect(out).toContainEqual(['', 'Sam $9999.99   Mia $0.00']);
+    expect(out).toContainEqual(['bad', 'The books do not add up.']);
+    expect(out).toContainEqual(['bad', 'Caught by the check "money in equals money out": 1 violation.']);
+    expect(out.some((l) => l[1].includes('no negative balances'))).toBe(false); // that check passed
+    expect(out.at(-1)).toEqual(['dim', 'Type bank reset to start over.']);
+  });
+
+  it('says so when the audit finds nothing, instead of claiming a catch', async () => {
+    const { load } = await cheater({ audit: async () => ({ ok: true, checks: [] }) });
+    const out = await setup(load).run('bank cheat');
+    expect(out).toContainEqual(['good', 'Every cent adds up. The audit did not catch the edit.']);
+    expect(out.some((l) => l[1].includes('Caught by'))).toBe(false);
+  });
+
+  it('stops when the update fails, and does not run the audit', async () => {
+    let audited = false;
+    const { load } = await cheater({
+      sql: async () => ({ ok: false, columns: [], rows: [], rowCount: 0, error: 'permission denied' }),
+      audit: async () => { audited = true; return { ok: true, checks: [] }; },
+    });
+    const out = await setup(load).run('bank cheat');
+    expect(out).toContainEqual(['bad', 'The update failed: permission denied']);
+    expect(audited).toBe(false);
+  });
+
+  it('stops when no row was changed', async () => {
+    const { load } = await cheater({ sql: async () => ({ ok: true, columns: [], rows: [], rowCount: 0 }) });
+    const out = await setup(load).run('bank cheat');
+    expect(out.at(-1)![1]).toContain('No account named Sam was changed');
+  });
+
+  it('prints the failure when the audit throws', async () => {
+    const { load } = await cheater({ audit: async () => { throw new Error('connection lost'); } });
+    const out = await setup(load).run('bank cheat');
+    expect(out).toContainEqual(['bad', 'The cheat could not finish: connection lost']);
+    expect(out.at(-1)).toEqual(['dim', 'Type bank reset to start over.']);
+  });
+
+  it('can run twice, and says Sam already had the money the second time', async () => {
+    const { load, sqls } = await cheater();
+    const { run } = setup(load);
+    const first = await run('bank cheat');
+    expect(first).toContainEqual(['bad', 'The books do not add up.']);
+    const second = await run('bank cheat');
+    expect(sqls).toEqual([UPDATE, UPDATE]);
+    expect(second).toContainEqual(['bad', 'The books do not add up.']);
+  });
+
+  it('bank reset after a cheat starts over', async () => {
+    const { load } = await cheater();
+    const { run } = setup(load);
+    await run('bank cheat');
+    expect(await run('bank reset')).toEqual([['', 'Sam $20.00   Mia $0.00']]);
+  });
+
+  it('the Payments Ledger card has a Try to cheat button for it', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toMatch(/<button[^>]*data-cmd="bank cheat"[^>]*>Try to cheat<\/button>/);
+  });
 });

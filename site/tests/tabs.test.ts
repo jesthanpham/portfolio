@@ -139,3 +139,18 @@ describe('tabTarget', () => {
     expect(tabTarget('a', 0, 4)).toBeNull();
   });
 });
+
+describe('open(panelId)', () => {
+  it('shows the Database tab, focuses it and tells onChange', () => {
+    const seen: string[] = [];
+    const tabs = mountTabs((p) => seen.push(p));
+    tabs.open('lab');
+    expect(hidden('lab')).toBe(false);
+    expect(hidden('term')).toBe(true);
+    expect(document.activeElement).toBe(tab('tab-db'));
+    expect(seen).toEqual(['lab']);
+    tabs.open('lab'); // already there
+    tabs.open('nope');
+    expect(seen).toEqual(['lab']);
+  });
+});

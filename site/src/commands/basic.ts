@@ -10,6 +10,8 @@ const HELP: [string, string, string?][] = [
   ['bank audit', 'ask the ledger to re-check its books'],
   ['bank reset', 'start over with fresh accounts'],
   ['bank sql "<sql>"', 'run SQL on your own copy of the database'],
+  ['bank cheat', 'edit a balance by hand and watch the audit catch it'],
+  ['db', 'open the Database tab: the tables and the SQL behind them'],
   ['qpc estimate <file>', 'price a Shopify query'],
   ['ls', 'list the sample query files'],
   ['cat <file>', 'print a sample query'],
@@ -47,3 +49,14 @@ export const cat: Command = {
     }
   },
 };
+
+/** `database` and `db` bring up the Database tab. */
+export function createDatabaseCommand(open: () => void, name = 'database'): Command {
+  return {
+    name,
+    run(_a, ctx) {
+      void ctx.print('Opening the Database tab.', 'dim');
+      open();
+    },
+  };
+}

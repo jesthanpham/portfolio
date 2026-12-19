@@ -78,3 +78,35 @@ describe('History', () => {
     expect(h.next()).toBeNull();
   });
 });
+
+describe('Database tab links in the terminal', () => {
+  it('help mentions the Database tab and bank cheat', async () => {
+    const { t, lines } = make(createRegistry());
+    await t.run('help');
+    const text = lines.map((l) => l[1]).join('\n');
+    expect(text).toMatch(/db\s+open the Database tab/);
+    expect(text).toContain('bank cheat');
+  });
+  it('database and db open the Database tab', async () => {
+    let opened = 0;
+    const { t, lines } = make(createRegistry(() => { opened++; }));
+    await t.run('database');
+    await t.run('db');
+    expect(opened).toBe(2);
+    expect(lines.filter((l) => l[1] === 'Opening the Database tab.')).toHaveLength(2);
+  });
+  it('a bare SELECT suggests bank sql', async () => {
+    const { t, lines } = make(createRegistry());
+    await t.run('SELECT * FROM accounts;');
+    expect(lines.slice(1)).toEqual([
+      ['bad', 'zsh: command not found: SELECT'],
+      ['dim', 'That is SQL. Try: bank sql "SELECT * FROM accounts;"'],
+    ]);
+    lines.length = 0;
+    await t.run('select "x" from t');
+    expect(lines.at(-1)).toEqual(['dim', 'That is SQL. Try: bank sql "SELECT * FROM accounts"']);
+    lines.length = 0;
+    await t.run('foo');
+    expect(lines.at(-1)).toEqual(['dim', 'Try: help']);
+  });
+});

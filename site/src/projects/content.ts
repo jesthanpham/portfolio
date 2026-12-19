@@ -27,7 +27,9 @@ export const PROJECTS: Project[] = [
       // README:31 row locks taken before the balance is checked
       'Accounts are locked while a payment is in progress, so two payments cannot spend the same money.',
       // README:6 and :145-146 (200 crashes, 256,959 transfers, 0 lost, 0 duplicated); :126 a script kills the system
-      'To test it, a script force-quit the app, the database or both 200 times while money was moving. All 256,959 transfers were accounted for, with none lost or paid twice.',
+      'To test it, a script force-quit the app, the database or both 200 times while money was moving. All 256,959 money movements were accounted for, with none lost or paid twice.',
+      // portfolio/bank-web/README.md
+      'The demo on this page is a browser version. It runs the same database tables and rules, but the Java payment code is rewritten in TypeScript, and its crash is simulated. The 200 crashes were on the real Java version.',
     ],
     built: [
       // src/main/java/dev/ledger/ (the code is Java)

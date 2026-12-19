@@ -14,9 +14,9 @@ log.addEventListener('scroll', () => {
   if (!log.clientHeight) return; // hidden
   readingAt = log.scrollTop + log.clientHeight < log.scrollHeight - 4 ? log.scrollTop : null;
 });
-mountTabs((panel) => {
+const tabs = mountTabs((panel) => {
   if (panel === 'lab') return database.opened();
   database.pause();
   log.scrollTop = readingAt ?? log.scrollHeight;
 });
-mountTerminal(createRegistry());
+mountTerminal(createRegistry(() => tabs.open('lab')));

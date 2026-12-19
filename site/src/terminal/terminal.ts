@@ -44,7 +44,9 @@ export class Terminal {
       if (cmd) await cmd.run(args, this.queue);
       else {
         void this.queue.print(`zsh: command not found: ${name}`, 'bad');
-        void this.queue.print('Try: help', 'dim');
+        if (/^(select|insert|update|delete|with)$/i.test(name)) {
+          void this.queue.print(`That is SQL. Try: bank sql ${line.includes('"') ? '"SELECT * FROM accounts"' : `"${line}"`}`, 'dim');
+        } else void this.queue.print('Try: help', 'dim');
       }
     } catch (e) {
       void this.queue.print(`Something went wrong: ${e instanceof Error ? e.message : String(e)}`, 'bad');

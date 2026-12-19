@@ -6,6 +6,8 @@ const NAMES: Record<Name, string> = { sam: 'Sam', mia: 'Mia' };
 const MAX_CENTS = 100000;
 const balLine = (b: Balances) => `Sam ${formatCents(b.sam)}   Mia ${formatCents(b.mia)}`;
 const same = (a: Balances, b: Balances) => a.sam === b.sam && a.mia === b.mia;
+export const CHEAT_SQL = "UPDATE accounts SET balance_minor = 999999 WHERE name = 'Sam'";
+const NEXT = 'Next: bank retry. Its SQL is in the Database tab (type db).';
 const isName = (s: string): s is Name => s === 'sam' || s === 'mia';
 
 function table(columns: string[], rows: string[][]): string {
@@ -27,7 +29,7 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
       bank = await load();
       return bank;
     } catch {
-      void ctx.print('The bank could not start in this browser.', 'bad');
+      void ctx.print('The bank could not start. Check your connection, then try again.', 'bad');
       return null;
     }
   }
@@ -41,7 +43,7 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
       case 'paid':
         void ctx.print(`Paid ${formatCents(req.amountMinor)} from ${NAMES[req.from]} to ${NAMES[req.to]}.`, 'good');
         showBalances(ctx, res.balances);
-        void ctx.print('Next: bank retry', 'dim');
+        void ctx.print(NEXT, 'dim');
         break;
       case 'replayed':
         void ctx.print(`Same receipt as before. ${NAMES[req.to]} was paid once.`, 'good');
@@ -57,10 +59,42 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
         await ctx.pause(900);
         if (before && same(before, res.balances)) {
           void ctx.print('The database undid the half-finished payment. Nothing is missing.', 'good');
+          void ctx.print('This crash is simulated. The Java version was tested by killing the real programs 200 times.', 'dim');
         }
         showBalances(ctx, res.balances);
-        void ctx.print('Next: bank retry', 'dim');
+        void ctx.print(NEXT, 'dim');
         break;
+    }
+  }
+
+  /** Edits Sam's balance by hand, then runs the real audit and says what it found. */
+  async function cheat(b: Bank, ctx: Ctx) {
+    try {
+      void ctx.print('Editing a balance directly, skipping the payment code:', 'dim');
+      void ctx.print(CHEAT_SQL, 'pre');
+      const r = await b.sql(CHEAT_SQL);
+      if (!r.ok) {
+        void ctx.print(`The update failed: ${r.error ?? 'the statement failed.'}`, 'bad');
+        void ctx.print('Nothing was changed, so there is nothing for the audit to catch. Try: bank reset', 'dim');
+        return;
+      }
+      void ctx.print(`UPDATE ${r.rowCount}`, 'dim');
+      if (r.rowCount === 0) return void ctx.print('No account named Sam was changed, so the audit has nothing to catch. Try: bank reset', 'bad');
+      showBalances(ctx, await b.balances());
+      void ctx.print('Now the audit:', 'dim');
+      const a = await b.audit();
+      const failed = a.checks.filter((c) => c.violations > 0);
+      if (a.ok) {
+        void ctx.print('Every cent adds up. The audit did not catch the edit.', 'good');
+      } else {
+        void ctx.print('The books do not add up.', 'bad');
+        for (const c of failed) void ctx.print(`Caught by the check "${c.name}": ${c.violations} ${c.violations === 1 ? 'violation' : 'violations'}.`, 'bad');
+        void ctx.print('Sam\u2019s balance was changed without a payment behind it, so it no longer matches the ledger\u2019s history.', 'dim');
+      }
+      void ctx.print('Type bank reset to start over.', 'dim');
+    } catch (e) {
+      void ctx.print(`The cheat could not finish: ${e instanceof Error ? e.message : String(e)}`, 'bad');
+      void ctx.print('Type bank reset to start over.', 'dim');
     }
   }
 
@@ -86,7 +120,7 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
     name: 'bank',
     async run(args, ctx) {
       const [sub, ...rest] = args;
-      const known_subs = [undefined, 'pay', 'retry', 'audit', 'reset', 'sql'];
+      const known_subs = [undefined, 'pay', 'retry', 'audit', 'reset', 'sql', 'cheat'];
       if (!known_subs.includes(sub)) {
         void ctx.print(`bank: unknown command: ${sub}`, 'bad');
         void ctx.print('Try: help', 'dim');
@@ -113,6 +147,9 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
           for (const c of a.checks) void ctx.print(`  ${c.name}: ${c.violations} violations`, 'dim');
           break;
         }
+        case 'cheat':
+          await cheat(b, ctx);
+          break;
         case 'reset':
           lastPay = null;
           showBalances(ctx, await b.reset());

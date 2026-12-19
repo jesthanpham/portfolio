@@ -21,7 +21,7 @@
 .lab table{border-collapse:separate;border-spacing:0;min-width:100%;white-space:nowrap}
 .lab th{position:sticky;top:0;z-index:1;background:#2a2a2c;color:#b9b9bb;font-weight:400;text-align:left;padding:0 10px;box-shadow:inset 0 -1px #38383a}
 .lab td{padding:0 10px;max-width:24ch;overflow:hidden;text-overflow:ellipsis}
-.lab tr.lk td:first-child{max-width:none}
+.lab td.lkc{max-width:none}
 .lab td.num{text-align:right}
 .lab td.null{color:#a9a9ac}
 .lab td.hi,.lab tr.new td{background:#1d3d2b;color:#aef0c6}
@@ -52,11 +52,16 @@
 .lab .cfield input::placeholder{color:transparent}
 .lab .mirror{display:block;white-space:pre;overflow:hidden}
 .lab .mirror .hint{color:#8e8e92}
+.lab .cprompt .full{flex:none;align-self:flex-start;padding:0 4px;color:#a9a9ac;text-decoration:underline dotted;text-underline-offset:3px;border-radius:3px}
+.lab .cprompt .full:hover{color:#f2f2f2}
+.lab .cprompt .full[aria-pressed=true]{color:#f2f2f2;background:#38383a;text-decoration:none}
+.lab .cut{text-decoration:underline dotted;text-decoration-color:#6e6e72;text-underline-offset:3px}
 .lab .cur{outline:1px solid #9d9d9d;outline-offset:-1px}
 .lab .cprompt.on .cur{background:#9d9d9d;color:#1e1e1e;outline:0;animation:labblink 1.1s steps(1) infinite}
 @keyframes labblink{50%{background:none;color:inherit}}
 
 @media(max-width:700px){
  .lab{height:520px;font-size:12.5px}
+ .lab td,.lab th{padding:0 6px}
  .lab .cfield input{font-size:16px}
 }

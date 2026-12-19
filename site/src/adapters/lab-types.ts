@@ -1,5 +1,4 @@
-// Contract for the database demo in bank-web (docs/database-demo-spec.md, "Engine"). Kept here so the site type-checks
-// whether or not the engine has landed.
+// What ../bank-web gives the Database tab.
 import type { SqlResult } from './bank-types';
 
 export type TableName = 'accounts' | 'entries' | 'transfers' | 'idempotency_keys';
@@ -34,7 +33,7 @@ export type LabEvent = LabStatement | LabWait | LabOutcome;
 export type TerminalActivity =
   | { kind: 'payment'; label: string; events: LabEvent[] }
   | { kind: 'audit'; label: string; events: LabEvent[] }
-  | { kind: 'sql'; label: string; sql: string; result: SqlResult }
+  | { kind: 'sql'; label: string; sql: string; result: SqlResult; before: Tables }
   | { kind: 'reset'; label: string };
 export interface Lab {
   /** What the terminal did since the last call, oldest first, and the tables now. */
