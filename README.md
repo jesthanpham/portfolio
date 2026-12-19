@@ -16,3 +16,8 @@ npm run dev     # http://localhost:5199
 npm test
 npm run build   # static site in site/dist
 ```
+
+## Where it lives
+
+- https://portfolio.benzpham.workers.dev: Cloudflare, deployed by hand with `npm run build && npx wrangler@4 deploy`
+- https://jesthanpham.github.io/portfolio/: GitHub Pages, published on every push to `main`. `SITE_URL` sets the address and path for that build.

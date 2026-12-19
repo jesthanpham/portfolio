@@ -2,7 +2,7 @@ import { stickPhoto } from '../terminal/photo';
 import type { Command } from '../terminal/types';
 
 /** public/mocha/01.jpg to 22.jpg */
-export const MOCHA_PHOTOS = Array.from({ length: 22 }, (_, i) => `/mocha/${String(i + 1).padStart(2, '0')}.jpg`);
+export const MOCHA_PHOTOS = Array.from({ length: 22 }, (_, i) => `${import.meta.env.BASE_URL}mocha/${String(i + 1).padStart(2, '0')}.jpg`);
 
 /** `show` resolves once the photo is on screen, and rejects if it cannot load. */
 export function createMochaCommand(show: (src: string) => Promise<void> = stickPhoto, random: () => number = Math.random): Command {
