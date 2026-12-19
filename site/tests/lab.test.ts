@@ -43,6 +43,7 @@ const sandbox = (over: Partial<Lab> = {}, loadFn?: () => Promise<Lab>) => {
   const stepNo = () => document.querySelector('.stepno')!.textContent;
   return { lab, load, btn, click, said, stepNo };
 };
+const hiddenOf = (sel: string) => (document.querySelector(sel) as HTMLElement).hidden;
 const asRows = (sel: string) => [...document.querySelectorAll(sel + ' tbody tr')] as HTMLElement[];
 
 beforeEach(() => {
@@ -52,9 +53,11 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('lab demo', () => {
-  it('shows the heading and buttons, and loads nothing before a press', () => {
+  it('shows the intro and buttons, and loads nothing before a press', () => {
     const { load, lab } = sandbox();
-    expect(document.querySelector('h2')!.textContent).toBe('See inside the bank’s database');
+    expect(document.querySelector('h2')).toBeNull();
+    expect(document.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
+    expect(document.querySelector('.intro')).not.toBeNull();
     expect(document.body.textContent).toContain('Watch real database tables change while money moves, one step at a time.');
     expect((document.querySelector('.panel') as HTMLElement).hidden).toBe(true);
     expect(load).not.toHaveBeenCalled();
@@ -95,9 +98,9 @@ describe('lab demo', () => {
 
   it('draws cards, with the status word', async () => {
     const { click } = sandbox();
-    await click('Send two at the same time');
+    await click('Send two at once');
     const cards = [...document.querySelectorAll('.card')].map((c) => c.textContent);
-    expect(cards).toEqual(['Payment 1$15.00 from Sam to MiaArrived', 'Payment 2$15.00 from Sam to MiaArrived']);
+    expect(cards).toEqual(['Payment 1 $15.00 Arrived', 'Payment 2 $15.00 Arrived']);
   });
 
   it('highlights locked rows with a padlock and words, and other rows say Unlocked', async () => {
@@ -231,7 +234,7 @@ describe('lab demo', () => {
     await click('Send one payment');
     vi.advanceTimersByTime(STEP_MS * 2);
     expect(stepNo()).toBe('Step 3 of 8');
-    await click('Send two at the same time');
+    await click('Send two at once');
     expect(stepNo()).toBe('Step 1 of 6');
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(STEP_MS);
@@ -241,7 +244,7 @@ describe('lab demo', () => {
 
   it('the two-payment run shows the wait and the refusal', async () => {
     const { click, btn, said } = sandbox();
-    await click('Send two at the same time');
+    await click('Send two at once');
     btn('Next').click(); btn('Next').click();
     expect(said()).toContain('payment 2 has to wait');
     expect([...document.querySelectorAll('.card .state')].map((s) => s.textContent)).toEqual(['In progress', 'Waiting']);
@@ -256,7 +259,7 @@ describe('lab demo', () => {
     const { click, load } = sandbox({}, () => new Promise<Lab>((r) => { done = r; }));
     await click('Send one payment');
     await click('Send one payment');
-    await click('Send two at the same time');
+    await click('Send two at once');
     expect(load).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('button[aria-disabled="true"]').length).toBeGreaterThanOrEqual(2);
     done(lab);
@@ -266,10 +269,22 @@ describe('lab demo', () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
+  it('waits at step 1 when the visitor left the tab while it was loading', async () => {
+    let done!: (l: Lab) => void;
+    const { click, stepNo } = sandbox({}, () => new Promise<Lab>((r) => { done = r; }));
+    await click('Send one payment');
+    const root = document.querySelector('.panel')!.parentElement!;
+    root.hidden = true;
+    done({ payOnce: async () => ONE, payTwice: async () => TWO });
+    await flush();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(stepNo()).toBe('Step 1 of 8');
+  });
+
   it('loads the database once across runs', async () => {
     const { click, load } = sandbox();
     await click('Send one payment');
-    await click('Send two at the same time');
+    await click('Send two at once');
     expect(load).toHaveBeenCalledTimes(1);
   });
 
@@ -283,7 +298,7 @@ describe('lab demo', () => {
     expect(note.getAttribute('role')).toBe('alert');
     expect((document.querySelector('.panel') as HTMLElement).hidden).toBe(true);
     expect(btn('Send one payment').getAttribute('aria-disabled')).toBeNull();
-    expect(btn('Send two at the same time').getAttribute('aria-disabled')).toBeNull();
+    expect(btn('Send two at once').getAttribute('aria-disabled')).toBeNull();
     fail = false;
     await click('Send one payment');
     expect(load).toHaveBeenCalledTimes(2);
@@ -345,5 +360,50 @@ describe('lab demo', () => {
     expect(document.querySelector('.sql')!.textContent).toContain('<img');
     expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
     expect(document.querySelectorAll('[aria-live]').length).toBe(1);
+  });
+
+  it('hides the controls and keeps the intro until a run starts, then swaps them', async () => {
+    const { click } = sandbox();
+    expect(hiddenOf('.ctl')).toBe(true);
+    expect(hiddenOf('.intro')).toBe(false);
+    await click('Send one payment');
+    expect(hiddenOf('.ctl')).toBe(false);
+    expect(hiddenOf('.intro')).toBe(true);
+  });
+
+  it('keeps the controls hidden and the intro showing when the run fails', async () => {
+    const { click } = sandbox({}, async () => { throw new Error('no wasm'); });
+    await click('Send one payment');
+    expect(hiddenOf('.ctl')).toBe(true);
+    expect(hiddenOf('.intro')).toBe(false);
+  });
+
+  it('pause() stops the timer, keeps the step, and shows Play', async () => {
+    document.body.innerHTML = '<section id="lab"></section>';
+    const lab: Lab = { payOnce: async () => ONE, payTwice: async () => TWO };
+    const { pause } = mountLab(document.getElementById('lab')!, async () => lab);
+    const btns = () => [...document.querySelectorAll('button')].map((b) => b.textContent);
+    document.querySelectorAll('button')[0].click();
+    await flush();
+    vi.advanceTimersByTime(STEP_MS * 2);
+    const stepNo = () => document.querySelector('.stepno')!.textContent;
+    expect(stepNo()).toBe('Step 3 of 8');
+    expect(btns()).toContain('Pause');
+    pause();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(stepNo()).toBe('Step 3 of 8');
+    expect(btns()).toContain('Play');
+    expect(btns()).not.toContain('Pause');
+    vi.advanceTimersByTime(STEP_MS * 5);
+    expect(stepNo()).toBe('Step 3 of 8');
+  });
+
+  it('pause() before any run is harmless', () => {
+    document.body.innerHTML = '<section id="lab"></section>';
+    const { pause } = mountLab(document.getElementById('lab')!, async () => ({ payOnce: async () => ONE, payTwice: async () => TWO }));
+    expect(() => pause()).not.toThrow();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(hiddenOf('.panel')).toBe(true);
+    expect(hiddenOf('.ctl')).toBe(true);
   });
 });

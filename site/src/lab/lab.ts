@@ -6,7 +6,7 @@ import { formatCents } from '../terminal/money';
 export const STEP_MS = 3000;
 const LOADING = 'Starting a Postgres database in your browser...';
 const FAILED = 'The database could not start in this browser.';
-const CAPTION = 'Slowed down so you can follow it. This browser database takes one connection, so the page makes payment 2 wait. In the real ledger, Postgres does.';
+const CAPTION = 'This browser database takes one connection, so the page makes payment 2 wait. In the real ledger, Postgres does.';
 const STATUS: Record<LabPaymentStatus, string> = { arrived: 'Arrived', working: 'In progress', waiting: 'Waiting', paid: 'Paid', refused: 'Refused' };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -101,13 +101,14 @@ function table(caption: string, cls: string, heads: string[]) {
   return { t, body };
 }
 
-export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): void {
+/** Builds the Database tab. The returned `pause` stops the playback, for when the visitor leaves the tab. */
+export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): { pause(): void } {
   root.replaceChildren();
-  const h2 = el('h2', undefined, 'See inside the bank’s database');
   const intro = el('p', 'intro', 'Watch real database tables change while money moves, one step at a time.');
-  const runs = el('div', 'runs chips');
+  const top = el('div', 'top');
+  const runs = el('div', 'runs');
   const bOne = el('button', undefined, 'Send one payment');
-  const bTwo = el('button', undefined, 'Send two at the same time');
+  const bTwo = el('button', undefined, 'Send two at once');
   for (const b of [bOne, bTwo]) b.type = 'button';
   runs.append(bOne, bTwo);
   const note = el('p', 'note');
@@ -121,7 +122,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
   const cards = el('div', 'cards');
   const acc = table('Accounts', 'acc', ['Person', 'Money', 'Lock']);
   const his = table('History', 'his', ['Person', 'Change', 'Money after']);
-  const sqlHead = el('h3', undefined, 'The SQL that just ran');
+  const sqlHead = el('p', 'sqlhead', 'The SQL that just ran');
   const sqlBox = el('pre', 'sql');
   sqlBox.tabIndex = 0;
   sqlBox.setAttribute('aria-label', 'SQL that just ran');
@@ -131,11 +132,17 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
   const bNext = el('button', undefined, 'Next');
   for (const b of [bBack, bPlay, bNext]) b.type = 'button';
   ctl.append(bBack, bPlay, bNext);
-  panel.append(live, ctl, cards, acc.t, his.t, sqlHead, sqlBox, el('p', 'cap', CAPTION));
+  ctl.hidden = true;
+  top.append(runs, ctl);
+  const hisBox = el('div', 'hisbox');
+  hisBox.append(his.t);
+  const tables = el('div', 'tables');
+  tables.append(acc.t, hisBox);
+  panel.append(live, cards, tables, sqlHead, sqlBox, el('p', 'cap', CAPTION));
   // Spoken copy of the step. It is always on the page, because text in a region that was just un-hidden may not be read out.
   const spoken = el('p', 'sr spoken');
   spoken.setAttribute('aria-live', 'polite');
-  root.append(h2, intro, runs, note, spoken, panel);
+  root.append(top, intro, note, spoken, panel);
 
   let lab: Lab | null = null;
   let loading = false;
@@ -158,7 +165,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
 
     cards.replaceChildren(...s.payments.map((p: LabPayment) => {
       const c = el('div', `card ${p.status}`);
-      c.append(el('b', undefined, `Payment ${p.n}`), el('span', undefined, `${formatCents(p.amountMinor)} from Sam to Mia`), el('span', 'state', STATUS[p.status]));
+      c.append(el('b', undefined, `Payment ${p.n}`), ' ', el('span', undefined, formatCents(p.amountMinor)), ' ', el('span', 'state', STATUS[p.status]));
       return c;
     }));
 
@@ -210,6 +217,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
       rows.push(tr);
     }
     his.body.replaceChildren(...rows);
+    hisBox.scrollTop = hisBox.scrollHeight; // the newest lines are at the bottom
 
     sqlBox.replaceChildren();
     sqlBox.scrollTop = 0;
@@ -269,7 +277,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
     for (const b of [bOne, bTwo]) setDisabled(b, true);
     root.setAttribute('aria-busy', 'true');
     note.removeAttribute('role');
-    note.textContent = LOADING;
+    note.textContent = panel.hidden ? LOADING : ''; // on a second run the note would squeeze the panel
     spoken.textContent = LOADING;
     try {
       lab ??= await load();
@@ -281,7 +289,9 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
       reserve(steps);
       note.textContent = '';
       panel.hidden = false;
-      playing = !calmMotion();
+      ctl.hidden = false;
+      intro.hidden = true;
+      playing = !calmMotion() && !root.hidden; // wait for the visitor if they left the tab while it loaded
       render();
       schedule();
     } catch {
@@ -300,4 +310,6 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab> = getLab): 
   }
   bOne.addEventListener('click', () => { if (!disabled(bOne)) void start('payOnce'); });
   bTwo.addEventListener('click', () => { if (!disabled(bTwo)) void start('payTwice'); });
+
+  return { pause() { if (playing) { stop(); render(); } } };
 }

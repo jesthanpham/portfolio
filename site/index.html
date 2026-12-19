@@ -20,8 +20,10 @@
 <div class="links"><a href="https://github.com/jesthanpham">GitHub</a><a href="https://www.linkedin.com/in/benzjpham/">LinkedIn</a><a href="mailto:benzjpham@gmail.com">Email</a></div>
 
 <div class="win"><div class="bar"><span class="dots" aria-hidden="true"><i>×</i><i>−</i><i>+</i></span>benz — -zsh — 80×24</div>
-<div class="term" id="term"><div class="log" id="log" tabindex="0" role="log" aria-label="Terminal output"></div>
-<form class="prompt" id="prompt"><span><span class="host">visitor@benzpham </span>~ %</span><span class="field"><span id="mirror" aria-hidden="true"></span><input id="inp" aria-label="Type a command" placeholder="type help" autocomplete="off" autocapitalize="off" spellcheck="false"></span></form></div></div>
+<div class="tabs" role="tablist" aria-label="Terminal window"><button type="button" role="tab" id="tab-term" aria-controls="term" aria-selected="true">Terminal</button><button type="button" role="tab" id="tab-db" aria-controls="lab" aria-selected="false" tabindex="-1">Database</button></div>
+<div class="panes"><div class="term" id="term" role="tabpanel" aria-labelledby="tab-term"><div class="log" id="log" tabindex="0" role="log" aria-label="Terminal output"></div>
+<form class="prompt" id="prompt"><span><span class="host">visitor@benzpham </span>~ %</span><span class="field"><span id="mirror" aria-hidden="true"></span><input id="inp" aria-label="Type a command" placeholder="type help" autocomplete="off" autocapitalize="off" spellcheck="false"></span></form></div>
+<div class="lab" id="lab" role="tabpanel" aria-labelledby="tab-db" hidden></div></div></div>
 
 <div class="try">
 <section><h2><button type="button" class="name" data-project="ledger" aria-haspopup="dialog">Payments Ledger</button><a class="gh" href="https://github.com/jesthanpham/payments-ledger" aria-label="Payments Ledger on GitHub">GitHub</a></h2><p>A small bank that keeps every cent, even when it crashes.</p><ul class="tags" aria-label="Built with"><li>Java</li><li>Spring Boot</li><li>PostgreSQL</li><li>Docker</li><li>Testcontainers</li><li>GitHub Actions</li></ul><div class="chips">
@@ -33,8 +35,6 @@
 <button type="button" data-cmd="qpc estimate products-with-variants.graphql" title="qpc estimate products-with-variants.graphql">Price a query</button>
 <button type="button" data-cmd="qpc estimate too-expensive.graphql" title="qpc estimate too-expensive.graphql">Price a wasteful one</button></div></section>
 </div>
-
-<section class="lab" id="lab"></section>
 
 <section class="more"><h2>Alternatively, check out my websites and other projects</h2><ul>
 <li><b><button type="button" class="name" data-project="fighterprints" aria-haspopup="dialog">Fighterprints</button></b><p>Draws each UFC fighter’s career as a fingerprint.</p><ul class="tags" aria-label="Built with"><li>Python</li><li>dbt</li><li>Dagster</li><li>PostgreSQL</li><li>Streamlit</li><li>Docker</li></ul><a href="https://fighterprints.up.railway.app">Open site</a></li>

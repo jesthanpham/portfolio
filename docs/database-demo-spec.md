@@ -3,6 +3,9 @@
 Asked for on 2026-12-19: a live, very readable demo of the SQL database and its locking for people who don't code; the
 technologies as tags under each project; an explanation of each project that only shows when you click its name, like macOS.
 
+**Changed later the same day:** the demo is now the Database tab of the Mac window, next to the Terminal tab, not its own section.
+It uses the window's dark look and fixed height. Part 2's heading and layout below describe the first version.
+
 ## Rules
 - Plain words. No invented claims or numbers. Never fake a result: every table value and SQL line comes from the real run.
 - No new dependencies. Vanilla TypeScript. Match the "Paper" look in `site/src/style.css`. The terminal must keep working as is.
