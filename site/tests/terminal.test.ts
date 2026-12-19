@@ -49,7 +49,12 @@ describe('Terminal', () => {
   it('qpc prints out lines normally and err lines in red', async () => {
     const { t, lines } = make(createRegistry());
     await t.run('qpc estimate too-expensive.graphql');
-    expect(lines[1]).toEqual(['', 'too-expensive.graphql (EverythingEverywhere): 1729 points']);
+    expect(lines[1]).toEqual(['bad', 'too-expensive.graphql (EverythingEverywhere): 1729 points']);
+    expect(lines[2]).toEqual(['bad', 'Too expensive! Shopify\u2019s max is 1,000 points. This query is 729 over, so Shopify will reject it.']);
+    expect(lines.filter(([c]) => c === 'bad')).toHaveLength(2);
+    await t.run('clear');
+    await t.run('qpc estimate products-with-variants.graphql');
+    expect(lines.some(([c]) => c === 'bad')).toBe(false);
     await t.run('qpc estimate missing.graphql');
     expect(lines.at(-1)![0]).toBe('bad');
   });
