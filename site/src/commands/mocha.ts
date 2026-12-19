@@ -1,11 +1,11 @@
-import { showPhoto } from '../terminal/photo';
+import { stickPhoto } from '../terminal/photo';
 import type { Command } from '../terminal/types';
 
 /** public/mocha/01.jpg to 22.jpg */
 export const MOCHA_PHOTOS = Array.from({ length: 22 }, (_, i) => `/mocha/${String(i + 1).padStart(2, '0')}.jpg`);
 
 /** `show` resolves once the photo is on screen, and rejects if it cannot load. */
-export function createMochaCommand(show: (src: string) => Promise<void> = showPhoto, random: () => number = Math.random): Command {
+export function createMochaCommand(show: (src: string) => Promise<void> = stickPhoto, random: () => number = Math.random): Command {
   let last = '';
   return {
     name: 'mocha',
@@ -16,7 +16,7 @@ export function createMochaCommand(show: (src: string) => Promise<void> = showPh
       try {
         await show(src);
         last = src;
-        void ctx.print('This is Mocha. Type mocha me for another.', 'good');
+        void ctx.print('Mocha is stuck to your screen now. Type mocha me for more.', 'good');
       } catch {
         void ctx.print('The photo could not load. Try again: mocha me', 'bad');
       }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { about } from '../src/commands/about';
 import { createMochaCommand, MOCHA_PHOTOS } from '../src/commands/mocha';
 import { createRegistry } from '../src/commands';
+import { stickPhoto } from '../src/terminal/photo';
 import { Terminal } from '../src/terminal/terminal';
 import { Registry } from '../src/terminal/registry';
 
@@ -79,4 +80,15 @@ it('help colors only the two fun commands', async () => {
   });
   await t.run('help');
   expect(fun.map((l) => l.split(/ {2,}/)[0])).toEqual(['about me', 'mocha me']);
+});
+
+describe('stickPhoto', () => {
+  it('adds a photo each time and keeps the earlier ones, even with no sound available', async () => {
+    HTMLImageElement.prototype.decode = async () => {};
+    await stickPhoto('/mocha/01.jpg', () => 0.25);
+    await stickPhoto('/mocha/02.jpg', () => 0.75);
+    const stuck = [...document.querySelectorAll<HTMLElement>('.mocha')];
+    expect(stuck.map((e) => e.style.getPropertyValue('--x'))).toEqual(['0.25', '0.75']);
+    expect(stuck.map((e) => e.querySelector('img')!.getAttribute('src'))).toEqual(['/mocha/01.jpg', '/mocha/02.jpg']);
+  });
 });

@@ -3,7 +3,7 @@ import type { Command } from '../terminal/types';
 
 const HELP: [string, string, string?][] = [
   ['about me', 'who I am and what I\u2019m looking for', 'fun'],
-  ['mocha me', 'see a random photo of my dog, Mocha', 'fun'],
+  ['mocha me', 'stick a photo of my dog to your screen', 'fun'],
   ['bank', 'show Sam and Mia\u2019s balances'],
   ['bank pay sam mia 5', 'move fake money (add --crash or --show)'],
   ['bank retry', 'send the same payment again'],
