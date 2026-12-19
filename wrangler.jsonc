@@ -1,7 +1,0 @@
-// Static files served by Cloudflare Workers. Build first: `npm run build`, then `npx wrangler@4 deploy`.
-{
-  "name": "portfolio",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./site/dist" },
-  "workers_dev": true
-}
