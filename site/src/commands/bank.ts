@@ -124,7 +124,12 @@ export function createBankCommand(load: () => Promise<Bank> = getBank, newKey: (
         case 'sql': {
           const r = await b.sql(rest.join(' '));
           known = null; // the statement may have changed the balances
-          if (!r.ok) void ctx.print(r.error ?? 'The statement failed.', 'bad');
+          if (!r.ok) {
+            void ctx.print(r.error ?? 'The statement failed.', 'bad');
+            // Only when the ledger's own append-only trigger refused the statement.
+            if (r.error?.includes('ledger rows are append-only'))
+              void ctx.print('Blocked. The ledger never lets past payments be changed.', 'good');
+          }
           else {
             if (r.columns.length) void ctx.print(table(r.columns, r.rows), 'pre');
             void ctx.print(`(${r.rowCount} ${r.rowCount === 1 ? 'row' : 'rows'})`, 'dim');

@@ -142,6 +142,14 @@ describe('bank command', () => {
     expect(out).toEqual([['dim', '(1 row)']]);
   });
 
+  it('a refusal by the append-only trigger also prints the Blocked line', async () => {
+    const error = 'UPDATE on entries is not allowed: ledger rows are append-only';
+    const { load } = await spy({ sql: async () => ({ ok: false, columns: [], rows: [], rowCount: 0, error }) });
+    expect(await setup(load).run('bank sql "UPDATE entries SET amount_minor = 1"')).toEqual([
+      ['bad', error],
+      ['good', 'Blocked. The ledger never lets past payments be changed.'],
+    ]);
+  });
   it('sql error is printed in red', async () => {
     const { load } = await spy({ sql: async () => ({ ok: false, columns: [], rows: [], rowCount: 0, error: 'ERROR: relation "x" does not exist' }) });
     expect(await setup(load).run('bank sql "SELECT * FROM x"')).toEqual([['bad', 'ERROR: relation "x" does not exist']]);
