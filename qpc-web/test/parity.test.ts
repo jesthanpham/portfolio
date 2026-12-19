@@ -6,8 +6,10 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const REAL_CLI = "/Users/jp/Dev/query-price-check/bin/qpc.mjs";
-const EXAMPLES = "/Users/jp/Dev/query-price-check/examples/queries";
+// A checkout of the qpc repo to compare with: next to this repo, or wherever QPC_REPO says.
+const QPC_REPO = process.env.QPC_REPO ?? fileURLToPath(new URL("../../../query-price-check", import.meta.url));
+const REAL_CLI = join(QPC_REPO, "bin/qpc.mjs");
+const EXAMPLES = join(QPC_REPO, "examples/queries");
 const bundle = await import(pathToFileURL(join(root, "dist/qpc-web.js")).href);
 const { runQpc, SAMPLE_FILES, QPC_VERSION } = bundle as {
   runQpc: (a: string[], f: Record<string, string>) => { lines: { stream: "out" | "err"; text: string }[]; code: number };

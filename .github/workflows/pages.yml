@@ -20,6 +20,12 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # The browser qpc is tested against the released command-line one.
+      - uses: actions/checkout@v7
+        with:
+          repository: jesthanpham/query-price-check
+          ref: v0.2.3
+          path: query-price-check
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -27,6 +33,8 @@ jobs:
       - run: npm ci --prefix bank-web
       - run: npm ci --prefix site
       - run: npm test
+        env:
+          QPC_REPO: ${{ github.workspace }}/query-price-check
       - run: npm run build
         env:
           SITE_URL: https://jesthanpham.github.io/portfolio/
