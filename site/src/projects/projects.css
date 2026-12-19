@@ -1,0 +1,33 @@
+/* the light Mac window that explains a project: the terminal's sibling */
+.pwin{margin:auto;padding:0;border:0;color:#15181a;background:#f6f6f6;border-radius:11px;width:min(560px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 24px));overflow:hidden;transform-origin:var(--ox,50%) var(--oy,50%);box-shadow:0 0 0 1px rgba(0,0,0,.22),0 28px 70px -12px rgba(0,0,0,.4),0 8px 18px -8px rgba(0,0,0,.25)}
+.pwin[open]{display:flex;flex-direction:column;animation:pgrow .24s cubic-bezier(.2,.8,.2,1)}
+.pwin::backdrop{background:rgba(21,24,26,.28);animation:pfade .2s ease-out}
+@keyframes pgrow{from{opacity:0;transform:scale(.88)}}
+@keyframes pfade{from{opacity:0}}
+html.plock{overflow:hidden;padding-right:var(--sbw,0px)}
+
+.pbar{position:relative;flex:none;height:30px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ebebeb,#d9d9d9);box-shadow:inset 0 -1px rgba(0,0,0,.18);font:600 13px/1 -apple-system,BlinkMacSystemFont,"Instrument Sans",sans-serif;color:#4a4a4c}
+.ptitle{font:inherit;line-height:1.4;max-width:calc(100% - 100px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdots{position:absolute;left:11px;display:flex;gap:8px}
+.pdots>*{position:relative;width:12px;height:12px;padding:0;border-radius:50%;display:grid;place-items:center;font:700 9px/1 -apple-system,sans-serif;font-style:normal;color:transparent;background:#febc2e;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)}
+.pdots>:first-child{background:#ff5f57}
+.pdots>:last-child{background:#28c840}
+.pdots:hover>*{color:rgba(0,0,0,.55)}
+.pclose i{font-style:normal}
+.pclose::before{content:"";position:absolute;inset:-9px -5px}
+.pbody:focus-visible{outline:2px solid #15181a;outline-offset:-3px}
+.pclose:focus-visible{outline:2px solid #15181a;outline-offset:2px}
+
+.pbody{overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px;font-size:16px;line-height:1.5}
+.pbody h3{font-size:17px;font-weight:600;letter-spacing:-.005em;margin:22px 0 6px}
+.pbody h3:first-child{margin-top:0}
+.pbody p{margin:0}
+.phow{list-style:disc;padding-left:1.2em}
+.phow li{padding:2px 0}
+.pbuilt div{padding:7px 0;border-top:1px solid #e0e1de}
+.pbuilt div:first-child{border-top:0}
+.pbuilt dt{font-weight:600}
+.pbuilt dd{color:#525a5f}
+.plinks{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px!important;font-weight:500}
+@media(max-width:700px){.pbody{padding:16px 18px 20px;font-size:15.5px}}
+@media(prefers-reduced-motion:reduce){.pwin[open],.pwin::backdrop{animation:none}}

@@ -13,7 +13,7 @@ const MAX_ROWS = 50
 
 interface Ids { sam: string; mia: string }
 
-async function start(): Promise<{ db: PGlite; ids: Ids }> {
+export async function start(): Promise<{ db: PGlite; ids: Ids }> {
   const db = new PGlite() // in memory
   // The ledger's own migrations, unmodified. If a statement fails this throws Postgres's own error.
   await db.exec(V1)

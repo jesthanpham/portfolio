@@ -24,20 +24,22 @@
 <form class="prompt" id="prompt"><span><span class="host">visitor@benzpham </span>~ %</span><span class="field"><span id="mirror" aria-hidden="true"></span><input id="inp" aria-label="Type a command" placeholder="type help" autocomplete="off" autocapitalize="off" spellcheck="false"></span></form></div></div>
 
 <div class="try">
-<section><h2>Payments Ledger<a class="gh" href="https://github.com/jesthanpham/payments-ledger" aria-label="Payments Ledger on GitHub">GitHub</a></h2><p>A small bank that keeps every cent, even when it crashes.</p><div class="chips">
+<section><h2><button type="button" class="name" data-project="ledger" aria-haspopup="dialog">Payments Ledger</button><a class="gh" href="https://github.com/jesthanpham/payments-ledger" aria-label="Payments Ledger on GitHub">GitHub</a></h2><p>A small bank that keeps every cent, even when it crashes.</p><ul class="tags" aria-label="Built with"><li>Java</li><li>Spring Boot</li><li>PostgreSQL</li><li>Docker</li><li>Testcontainers</li><li>GitHub Actions</li></ul><div class="chips">
 <button type="button" data-cmd="bank pay sam mia 5" title="bank pay sam mia 5">Pay Mia $5</button>
 <button type="button" data-cmd="bank pay sam mia 5 --crash" title="bank pay sam mia 5 --crash">Crash it mid-payment</button>
 <button type="button" data-cmd="bank retry" title="bank retry">Send it again</button>
 <button type="button" data-cmd="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;" title="bank sql &quot;UPDATE entries SET amount_minor = 1&quot;">Try to rewrite history</button></div></section>
-<section><h2>Query Cost Predictor<a class="gh" href="https://github.com/jesthanpham/query-price-check" aria-label="Query Cost Predictor on GitHub">GitHub</a></h2><p>Tells you what a Shopify query costs before you send it.</p><div class="chips">
+<section><h2><button type="button" class="name" data-project="qpc" aria-haspopup="dialog">Query Cost Predictor</button><a class="gh" href="https://github.com/jesthanpham/query-price-check" aria-label="Query Cost Predictor on GitHub">GitHub</a></h2><p>Tells you what a Shopify query costs before you send it.</p><ul class="tags" aria-label="Built with"><li>TypeScript</li><li>GraphQL</li><li>Node.js</li><li>Shopify Admin API</li><li>Vitest</li></ul><div class="chips">
 <button type="button" data-cmd="qpc estimate products-with-variants.graphql" title="qpc estimate products-with-variants.graphql">Price a query</button>
 <button type="button" data-cmd="qpc estimate too-expensive.graphql" title="qpc estimate too-expensive.graphql">Price a wasteful one</button></div></section>
 </div>
 
+<section class="lab" id="lab"></section>
+
 <section class="more"><h2>Alternatively, check out my websites and other projects</h2><ul>
-<li><b>Fighterprints</b><p>Draws each UFC fighter’s career as a fingerprint.</p><a href="https://fighterprints.up.railway.app">Open site</a></li>
-<li><b>NoSeeTranspo</b><p>Measures how late Ottawa’s buses and trains really are.</p><a href="https://noseetranspo.benzpham.workers.dev">Open site</a></li>
-<li><b>Digital Membership Card</b><p>Replaces a club’s plastic cards for about 150 members. Launching January 2027.</p><a href="https://github.com/jesthanpham/acac-membership">GitHub</a></li>
+<li><b><button type="button" class="name" data-project="fighterprints" aria-haspopup="dialog">Fighterprints</button></b><p>Draws each UFC fighter’s career as a fingerprint.</p><ul class="tags" aria-label="Built with"><li>Python</li><li>dbt</li><li>Dagster</li><li>PostgreSQL</li><li>Streamlit</li><li>Docker</li></ul><a href="https://fighterprints.up.railway.app">Open site</a></li>
+<li><b><button type="button" class="name" data-project="noseetranspo" aria-haspopup="dialog">NoSeeTranspo</button></b><p>Measures how late Ottawa’s buses and trains really are.</p><ul class="tags" aria-label="Built with"><li>Python</li><li>AWS Lambda</li><li>S3</li><li>BigQuery</li><li>dbt</li><li>Terraform</li></ul><a href="https://noseetranspo.benzpham.workers.dev">Open site</a></li>
+<li><b><button type="button" class="name" data-project="card" aria-haspopup="dialog">Digital Membership Card</button></b><p>Replaces a club’s plastic cards for about 150 members. Launching January 2027.</p><ul class="tags" aria-label="Built with"><li>TypeScript</li><li>React Native (Expo)</li><li>Firebase</li><li>Jest</li></ul><a href="https://github.com/jesthanpham/acac-membership">GitHub</a></li>
 </ul></section>
 
 <section class="contact" id="contact"><h2>Contact me</h2>
@@ -48,4 +50,5 @@
 </dl></section>
 </div>
 <script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/projects/index.ts"></script>
 </body></html>
