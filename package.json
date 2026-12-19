@@ -1,0 +1,10 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix qpc-web install && npm --prefix bank-web install && npm --prefix site install",
+    "dev": "npm --prefix qpc-web run build && npm --prefix site run dev",
+    "test": "npm --prefix qpc-web test && npm --prefix bank-web test && npm --prefix site test",
+    "build": "npm --prefix qpc-web run build && npm --prefix site run build"
+  }
+}

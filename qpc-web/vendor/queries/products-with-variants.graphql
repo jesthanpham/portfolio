@@ -1,0 +1,32 @@
+# A typical product listing page: products, their first image, and a few variants.
+query ProductsWithVariants($cursor: String) {
+  products(first: 10, after: $cursor) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        ...ProductCard
+        variants(first: 5) {
+          nodes {
+            id
+            title
+            price
+            sku
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment ProductCard on Product {
+  id
+  title
+  handle
+  featuredImage {
+    url
+    altText
+  }
+}

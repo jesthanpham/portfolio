@@ -1,0 +1,47 @@
+import { SAMPLE_FILES } from '../adapters/qpc';
+import type { Command } from '../terminal/types';
+
+const HELP: [string, string][] = [
+  ['bank', 'show Sam and Mia\u2019s balances'],
+  ['bank pay sam mia 5', 'move fake money (add --crash or --show)'],
+  ['bank retry', 'send the same payment again'],
+  ['bank audit', 'ask the ledger to re-check its books'],
+  ['bank reset', 'start over with fresh accounts'],
+  ['bank sql "<sql>"', 'run SQL on your own copy of the database'],
+  ['qpc estimate <file>', 'price a Shopify query'],
+  ['ls', 'list the sample query files'],
+  ['cat <file>', 'print a sample query'],
+  ['clear', 'empty the screen'],
+];
+
+export const help: Command = {
+  name: 'help',
+  async run(_a, ctx) {
+    const w = Math.max(...HELP.map(([c]) => c.length)) + 2;
+    for (const [c, d] of HELP) void ctx.print(c.padEnd(w) + d);
+  },
+};
+
+export const clear: Command = { name: 'clear', run: (_a, ctx) => ctx.clear() };
+
+export const ls: Command = {
+  name: 'ls',
+  run(_a, ctx) {
+    for (const f of Object.keys(SAMPLE_FILES).sort()) void ctx.print(f);
+  },
+};
+
+export const cat: Command = {
+  name: 'cat',
+  run(args, ctx) {
+    if (!args.length) {
+      void ctx.print('Try: cat shop-info.graphql', 'bad');
+      return;
+    }
+    for (const f of args) {
+      const text = SAMPLE_FILES[f];
+      if (text === undefined) void ctx.print(`cat: ${f}: No such file or directory`, 'bad');
+      else void ctx.print(text.replace(/\n+$/, ''), 'pre');
+    }
+  },
+};

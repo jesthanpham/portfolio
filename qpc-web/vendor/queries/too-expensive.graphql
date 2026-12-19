@@ -1,0 +1,20 @@
+# Deliberately too expensive: three connections of 250 nested inside each other.
+# Estimated at 1,729 points, over Shopify's hard 1,000-point limit. `qpc check` flags it.
+query EverythingEverywhere {
+  products(first: 250) {
+    nodes {
+      id
+      variants(first: 250) {
+        nodes {
+          id
+          metafields(first: 250) {
+            nodes {
+              key
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}

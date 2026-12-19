@@ -1,0 +1,21 @@
+# Recent orders with their line items and customer. Two nested connections.
+query RecentOrders {
+  orders(first: 25, reverse: true) {
+    nodes {
+      id
+      name
+      createdAt
+      customer {
+        id
+        displayName
+      }
+      lineItems(first: 20) {
+        nodes {
+          id
+          title
+          quantity
+        }
+      }
+    }
+  }
+}

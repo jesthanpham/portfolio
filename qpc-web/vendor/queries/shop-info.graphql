@@ -1,0 +1,11 @@
+# The cheapest kind of query: one object with scalar fields.
+query ShopInfo {
+  shop {
+    name
+    email
+    currencyCode
+    primaryDomain {
+      host
+    }
+  }
+}

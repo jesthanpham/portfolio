@@ -1,0 +1,15 @@
+{
+  "name": "qpc-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The real qpc CLI bundled to run in a browser against an in-memory file system.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "vitest": "^3.0.0"
+  }
+}

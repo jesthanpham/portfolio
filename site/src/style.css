@@ -1,0 +1,69 @@
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/instrument-sans-latin.woff2") format("woff2")}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:#15181a;font:17px/1.55 "Instrument Sans",system-ui,sans-serif;padding:96px 24px 72px}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+ul{list-style:none;padding:0}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.in{max-width:760px;margin:auto}
+h1{font-size:44px;line-height:1.12;font-weight:520;letter-spacing:-.022em;text-wrap:balance}
+.links{display:flex;flex-wrap:wrap;gap:6px 24px;margin:24px 0 48px;color:#525a5f}
+
+/* the Mac terminal window */
+.win{border-radius:11px;overflow:hidden;background:#1e1e1e;color:#f2f2f2;box-shadow:0 0 0 1px rgba(0,0,0,.28),0 24px 60px -12px rgba(0,0,0,.35),0 8px 18px -8px rgba(0,0,0,.25)}
+.bar{position:relative;height:30px;background:#38383a;display:flex;align-items:center;justify-content:center;font:500 13px/1 -apple-system,BlinkMacSystemFont,"Instrument Sans",sans-serif;color:#b9b9bb;box-shadow:inset 0 -1px #000}
+.dots{position:absolute;left:11px;display:flex;gap:8px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.term{padding:8px 10px 12px;font:13.5px/1.5 "SF Mono",SFMono-Regular,ui-monospace,Menlo,Monaco,Consolas,monospace;font-variant-ligatures:none;cursor:text}
+.log{height:300px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.out{white-space:pre-wrap;overflow-wrap:anywhere}
+.out.pre{white-space:pre;overflow-wrap:normal}
+.ps{color:#f2f2f2}
+.prompt{display:flex;gap:1ch}
+.prompt span{white-space:nowrap}
+.field{position:relative;flex:1;min-width:0}
+.field input{position:absolute;inset:0;width:100%;border:0;outline:0;background:none;padding:0;color:transparent;caret-color:transparent}
+.field input::placeholder{color:transparent}
+#mirror{display:block;white-space:pre;overflow:hidden}
+#mirror .hint{color:#8e8e92}
+.cur{outline:1px solid #9d9d9d;outline-offset:-1px}
+.prompt.on .cur{background:#9d9d9d;color:#1e1e1e;outline:0;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{background:none;color:inherit}}
+.out{animation:line .18s ease-out}
+@keyframes line{from{opacity:0;transform:translateY(3px)}}
+h1,.links,.try,.more{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.links{animation-delay:.08s}.try{animation-delay:.3s}.more{animation-delay:.38s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.win{animation:open .5s cubic-bezier(.2,.8,.2,1) .16s both;transform-origin:50% 60%}
+@keyframes open{from{opacity:0;transform:scale(.965)}}
+.dots i{display:grid;place-items:center;font:700 9px/1 -apple-system,sans-serif;color:transparent}
+.dots:hover i{color:rgba(0,0,0,.55)}
+.chips button{transition:transform .12s,background-color .15s}
+.chips button:active{transform:scale(.96)}
+.more li a{transition:translate .2s}.more li a:hover{translate:3px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{color:#7ee2a0}.bad{color:#ff8b80}.dim{color:#a9a9ac}
+
+.try{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px;margin-top:36px}
+.try h2{font-size:21px;font-weight:560;letter-spacing:-.01em}
+.try p{color:#525a5f;margin:2px 0 14px}
+.gh{margin-left:10px;font-size:14px;font-weight:500;letter-spacing:0;color:#525a5f}
+.try .note{font-size:14px;margin:-8px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#15181a;color:#fff;border-radius:9px;padding:9px 14px;font-size:15.5px;font-weight:500}
+.chips button:hover{background:#3a4044}
+
+.more{margin-top:104px}
+.more>h2{font-size:17px;font-weight:600;margin-bottom:10px}
+.more li{display:grid;grid-template-columns:1fr auto;gap:0 24px;padding:20px 0;border-top:1px solid #e4e6e3}
+.more li b{font-weight:520;font-size:23px;letter-spacing:-.012em}
+.more li p{color:#525a5f;grid-column:1}
+.more li a{grid-row:1/3;grid-column:2;align-self:center;font-weight:500;padding:8px 0}
+@media(max-width:700px){
+ body{padding:48px 20px 56px}h1{font-size:31px}.links{margin:18px 0 30px}
+ .term{font-size:12.5px}.log{height:270px}.prompt input{font-size:16px}.host{display:none}
+ .try{grid-template-columns:1fr}.more{margin-top:72px}.more li b{font-size:20px}
+}
