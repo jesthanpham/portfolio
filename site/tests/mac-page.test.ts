@@ -36,7 +36,7 @@ describe('home page head', () => {
     expect(meta('meta[name="color-scheme"]')).toBe('light dark');
   });
   it('paints the wallpaper blue before CSS loads', () => {
-    expect(html).toContain('html{background:#0b2a6b}');
+    expect(html).toContain('html{background:#1d1826}');
   });
   it('applies the saved theme early with the same key theme.ts saves under', () => {
     const key = /const KEY = '([^']+)'/.exec(readFileSync('src/mac/theme.ts', 'utf8'))![1];
