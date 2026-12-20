@@ -1,0 +1,30 @@
+/* Spotlight: a glass search panel over everything but the boot screen. */
+.spot{position:fixed;inset:0;z-index:9601;font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased}
+.spot[hidden]{display:none}
+.spot-panel{position:absolute;top:22%;left:0;right:0;margin:0 auto;width:min(680px,92vw);
+ background:var(--menu-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+ border-radius:24px;box-shadow:var(--menu-shadow),inset 0 1px 0 rgba(255,255,255,.35);overflow:hidden;transform-origin:50% 0}
+.spot-panel.spot-anim{animation:spot-in 160ms var(--ease)}
+@keyframes spot-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.spot-bar{display:flex;align-items:center;gap:12px;padding:0 20px;height:60px}
+.spot-bar svg{flex:none;width:24px;height:24px;color:var(--text-3)}
+.spot-in{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:400 22px/1.2 var(--font);padding:0}
+.spot-in::placeholder{color:var(--text-3)}
+.spot-list{list-style:none;margin:0;padding:6px 10px 10px;border-top:.5px solid var(--sep);max-height:min(60vh,420px);overflow:auto}
+.spot-list[hidden]{display:none}
+.spot-h{padding:8px 10px 4px;font-size:11px;font-weight:600;color:var(--text-3)}
+.spot-row{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;cursor:default;font-size:13px}
+.spot-row .ic{flex:none;width:26px;height:26px;border-radius:7px;background:var(--fill);color:var(--text-2);display:grid;place-items:center;font-size:13px;font-weight:600;overflow:hidden}
+.spot-row .ic img{width:100%;height:100%;object-fit:cover}
+.spot-row .t{flex:none;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-row .s{flex:1;min-width:0;text-align:right;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-row[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.spot-row[aria-selected=true] .s{color:rgba(255,255,255,.8)}
+.spot-none{padding:14px 10px;text-align:center;color:var(--text-3);font-size:13px}
+.spot-in:focus-visible{box-shadow:none}
+@media(max-width:760px){
+ .spot-panel{top:60px;left:8px;right:8px;width:auto;max-width:none;margin:0}
+ .spot-in{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.spot-panel.spot-anim{animation:none}}
+@supports not (backdrop-filter:blur(1px)){.spot-panel{background:var(--glass-strong)}}

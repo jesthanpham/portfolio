@@ -1,0 +1,123 @@
+/* Windows: Tahoe-style frame, traffic lights, resize handles. Colours come from tokens.css so dark mode works; .w.dark (the terminal) stays dark in both themes. */
+.w{position:absolute;display:flex;flex-direction:column;border-radius:var(--radius-win);overflow:hidden;background:var(--win);color:var(--text);box-shadow:var(--shadow-back);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.w.front{box-shadow:var(--shadow-key)}
+.w:focus,.w:focus-visible{outline:0}
+.w.dark{background:#1e1e1e;color:#f2f2f2}
+.w{-webkit-user-select:none;user-select:none}
+/* Only reading text is selectable (About, project windows, Contact, the terminal); the Finder, toolbars and buttons are not. */
+.w .about,.w .about *,.w .pbody,.w .pbody *,.w .cards,.w .cards *,.w .tabs+.panes *{-webkit-user-select:text;user-select:text}
+.w .c button,.w .tabs button,.w .pills>*{-webkit-user-select:none;user-select:none}
+.tb{position:relative;flex:none;height:40px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--text);cursor:default;touch-action:none;-webkit-user-select:none;user-select:none}
+.tb h2{font:inherit;max-width:calc(100% - 170px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w:not(.front) .tb h2{color:var(--text-3)}
+.dark .tb{background:#38383a;color:#d6d6d8;height:34px;font-weight:500}
+.dark:not(.front) .tb h2{color:#8e8e93}
+
+/* Traffic lights: 14px circles 8px apart (22px centre to centre, as on Tahoe), 22px hit areas that touch. */
+.lights{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:flex;gap:8px}
+.tl{cursor:default;position:relative;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;color:transparent;background:#cfd2d5;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.22)}
+.tl::before{content:"";position:absolute;inset:-4px}
+.tl svg{width:11px;height:11px;display:block;pointer-events:none}
+.tl .plus{display:none}
+.opt .tl-zoom .plus{display:inline}.opt .tl-zoom .arrows{display:none}
+:root[data-theme=dark] .tl,.dark .tl{background:#5c5c5f;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)}
+.w.front .lights .tl-close,.w .lights:hover .tl-close{background:#ff5f57}
+.w.front .lights .tl-min,.w .lights:hover .tl-min{background:#febc2e}
+.w.front .lights .tl-zoom,.w .lights:hover .tl-zoom{background:#28c840}
+.w .lights:hover .tl,.w .lights:has(.tl:focus-visible) .tl{color:rgba(0,0,0,.58)}
+.tl:active{filter:brightness(.8)}
+
+/* Resize handles sit just inside the border, so overflow:hidden doesn't clip them. */
+.rz{position:absolute;z-index:4;touch-action:none}
+.rz-n,.rz-s{left:16px;right:16px;height:7px;cursor:ns-resize}
+.rz-e,.rz-w{top:16px;bottom:16px;width:7px;cursor:ew-resize}
+.rz-n{top:0}.rz-s{bottom:0}.rz-e{right:0}.rz-w{left:0}
+.rz-ne,.rz-nw,.rz-se,.rz-sw{width:16px;height:16px}
+.rz-ne{top:0;right:0;cursor:nesw-resize}.rz-sw{bottom:0;left:0;cursor:nesw-resize}
+.rz-nw{top:0;left:0;cursor:nwse-resize}.rz-se{bottom:0;right:0;cursor:nwse-resize}
+.c{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+
+/* Keyboard focus: the same ring on everything inside a window. */
+.w :focus-visible,.w .tabs button:focus-visible{outline:0;box-shadow:var(--focus-ring)}
+.w #inp:focus-visible{box-shadow:none}
+.w [tabindex="0"]:focus-visible,.w .pbody:focus-visible,.w .tabs button:focus-visible{box-shadow:inset 0 0 0 3px rgba(0,136,255,.55)}
+
+/* Thin overlay-style scrollbars. */
+.w ::-webkit-scrollbar{width:9px;height:9px;background:transparent}
+.w ::-webkit-scrollbar-thumb{background:rgba(128,128,128,.5);border:2px solid transparent;background-clip:content-box;border-radius:9px}
+.w ::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.8);background-clip:content-box}
+.w ::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){.w *{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent}}
+
+.about{padding:6px 34px 28px}
+.about h1{font:700 28px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:-.01em;animation:none;text-wrap:balance}
+.about p{margin:11px 0 18px;font-size:16px;line-height:1.5;color:var(--text-2)}
+.pills{display:flex;flex-wrap:wrap;gap:9px}
+.pills>*,.w .chips button{font-size:14px;font-weight:500;text-decoration:none;background:var(--fill);color:var(--text);border-radius:99px;padding:6px 15px}
+.pills>:hover{background:var(--fill-hover)}
+.w .chips{margin:0 0 4px}
+.w .chips button{background:#0071e3;color:#fff}.w .chips button:hover{background:#005bb8} /* white on this blue is 4.8:1 in both themes */
+
+.dark .tabs{flex:none}
+.dark .panes{flex:1;min-height:0;height:auto}
+.dark #term,.dark #lab{height:100%}
+
+.w .pbody{padding:6px 26px 26px;font-size:15px}
+.cards{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px 28px 26px;font-size:15px}
+.cards dt{color:var(--text-3)}.cards dd{font-weight:500;overflow-wrap:anywhere}
+.pdf{display:flex;flex-direction:column}.pdf p{text-align:center;padding-bottom:9px;font-size:13px}
+.pdf iframe{flex:1;width:100%;border:0;background:var(--win-2)}
+.moving iframe{pointer-events:none}
+.empty{display:grid;place-items:center;color:var(--text-3)}
+
+/* Project windows: projects.css and style.css were written for a light page, so their fixed colours are re-pointed at the theme here. */
+.w .pbody{color:var(--text)}
+.w .pbuilt div{border-top-color:var(--sep)}
+.w .pbuilt dd{color:var(--text-3)}
+.w .pbody:focus-visible{outline:0}
+.w .phow li::marker{color:var(--text-3)}
+
+/* Phones: one window at a time, filling the space between the menu bar and the dock. */
+@media(max-width:760px){
+ .w{inset:34px 8px 86px!important;width:auto!important;height:auto!important}
+ .w:not(.front),.rz,.lights button:nth-child(3){display:none!important}
+ /* Touch: the dots stay 13px but each button is a 28px target (the ::before reaches past the dot; gap shrinks so targets touch, not overlap). */
+ .lights{gap:0}
+ .tl{margin:0 7.5px}
+ .tl::before{inset:-8px}
+ .about h1{font-size:25px}.about{padding:6px 22px 24px}
+ /* Terminal window, Database tab (markup comes from src/lab): the table scrolls sideways inside its pane instead of squeezing,
+    with 13px text, taller rows. No pinned first column: it covered the start of the next header while scrolling. */
+ .w .lab .area{height:190px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ .w .lab table{min-width:max-content;font-size:13px;line-height:1.3}
+ .w .lab th,.w .lab td{padding:6px 12px}
+ .w .lab .bar2 button{font-size:13px}
+ .w .lab .ttabs button{padding:6px 8px 5px}
+ .w .lab .acts button{padding:3px 9px}
+}
+/* A project's live site, as its address, at the top of its window. */
+.w .psite{margin:2px 0 14px;font-size:15px;font-weight:500}
+.w .psite a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
+.w .psite a:hover{text-decoration:underline}
+/* About me: a tall photo on the left, the note beside it. */
+.about .bio{display:flex;align-items:center;gap:26px;margin:6px 0 22px}
+.about .bio>div{flex:1;min-width:0}
+.about .me{flex:none;width:126px;height:auto;aspect-ratio:3/4;border-radius:18px;object-fit:cover;box-shadow:0 0 0 .5px var(--sep),0 3px 12px rgba(0,0,0,.2);-webkit-user-select:none;user-select:none}
+.about .bio h1{padding:0;font-size:46px;line-height:1.05;letter-spacing:-.025em}
+.about .sub{margin:8px 0 0;color:var(--text-3);font-size:19px}
+.about p{margin:0 0 12px}
+@media(max-width:760px){.about .me{width:88px}.about .bio{gap:16px}.about .bio h1{font-size:32px}.about .sub{font-size:16px}}
+.about a{color:var(--accent)}
+.about h2{clear:both;margin:20px 0 8px;font:600 13px/1.3 var(--font);color:var(--text-3)}
+.about .xp{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.45;color:var(--text-2)}
+.about .xp li{padding:9px 0;border-top:.5px solid var(--sep)}
+.about .xp b{color:var(--text);font-weight:600}
+.about .xp span{color:var(--text-3);font-size:13px;white-space:nowrap;margin-left:6px}
+/* "More below": a quiet hint beside the name while the note is cut off. */
+.about .more{flex:none;align-self:flex-end;display:inline-flex;align-items:center;gap:6px;margin:0 0 4px auto;padding:5px 11px 5px 13px;border-radius:99px;background:var(--fill);color:var(--text-3);font:500 12.5px/1 var(--font);cursor:default;-webkit-user-select:none;user-select:none}
+.about .more:hover{background:var(--fill-hover);color:var(--text-2)}
+.about .more svg{animation:more-nudge 1.8s ease-in-out infinite}
+@keyframes more-nudge{0%,60%,100%{transform:none}30%{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.about .more svg{animation:none}}
+/* On a phone the window is tall enough to show the text, and the pill squeezes the name. */
+@media(max-width:760px){.about .more{display:none}}

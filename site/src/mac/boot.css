@@ -1,0 +1,9 @@
+.boot{visibility:visible;position:fixed;inset:0;z-index:9900;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;opacity:1;transition:opacity 250ms ease;cursor:default}
+.boot.boot-out{opacity:0;pointer-events:none}
+.boot-logo{display:block;height:84px;line-height:0}
+.boot-logo svg{height:84px;width:auto;display:block;fill:currentColor}
+.boot-bar{width:180px;height:5px;border-radius:3px;background:#3a3a3c;overflow:hidden}
+.boot-fill{display:block;height:100%;width:100%;border-radius:3px;background:#fff;transform-origin:left center;transform:scaleX(0);animation:boot-fill 1250ms cubic-bezier(.45,.05,.3,1) forwards}
+.boot.boot-out .boot-fill{animation-play-state:paused}
+@keyframes boot-fill{0%{transform:scaleX(0)}25%{transform:scaleX(.22)}45%{transform:scaleX(.4)}70%{transform:scaleX(.82)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.boot-fill{animation:none;transform:scaleX(1)}}
