@@ -1,6 +1,6 @@
 # bank-web
 
-The payments ledger's database rules and transfer logic, running in the browser (no server).
+The payments ledger's database rules and transfer logic, running in the browser with no server.
 
 - Real Postgres via PGlite (WebAssembly), loaded with the ledger's own migrations in `vendor/migrations/` (unmodified copies).
 - `src/ledger.ts` is a step-for-step TypeScript port of the Java `LedgerService`, `Idempotency` and `IntegrityController`.
