@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PROJECTS } from '../src/projects/content';
 import { mountProjects } from '../src/projects/window';
 
-const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+const page = new DOMParser().parseFromString(readFileSync('classic.html', 'utf8'), 'text/html');
 
 beforeAll(() => {
   // jsdom has the dialog element but not showModal/close

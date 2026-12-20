@@ -95,7 +95,7 @@ describe('stickPhoto', () => {
 
 describe('resume', () => {
   it('is linked from the page and the file is there', () => {
-    const html = readFileSync('index.html', 'utf8');
+    const html = readFileSync('classic.html', 'utf8');
     expect(html.match(/href="Benz_Pham_Resume\.pdf"/g)).toHaveLength(2);
     expect(readFileSync('public/Benz_Pham_Resume.pdf').subarray(0, 5).toString()).toBe('%PDF-');
   });

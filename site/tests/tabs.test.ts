@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountTabs, tabTarget } from '../src/tabs';
 
-const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
+const html = readFileSync(resolve(__dirname, '../classic.html'), 'utf8');
 const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)![1].replace(/<script[\s\S]*?<\/script>/g, '');
 
 const tab = (id: string) => document.getElementById(id) as HTMLButtonElement;
