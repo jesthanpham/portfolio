@@ -140,7 +140,7 @@ export const PROJECTS: Project[] = [
       { name: 'Terraform', does: 'Describes the Amazon and Google cloud setup in code, so it can be rebuilt.' },
     ],
     links: [
-      { label: 'Open site', href: 'https://noseetranspo.benzpham.workers.dev' },
+      { label: 'Open site', href: 'https://noseetranspo.benzpham.com' },
       { label: 'GitHub', href: 'https://github.com/jesthanpham/noseetranspo' },
     ],
   },
