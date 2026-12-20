@@ -10,12 +10,12 @@ const HELP: [string, string, string?][] = [
   ['bank audit', 'ask the ledger to re-check its books'],
   ['bank reset', 'start over with fresh accounts'],
   ['bank sql "<sql>"', 'run SQL on your own copy of the database'],
-  ['bank cheat', 'edit a balance by hand and watch the audit catch it'],
+  ['bank cheat', 'fake Sam\u2019s balance, and watch the audit catch it and undo it'],
   ['db', 'open the Database tab: the tables and the SQL behind them'],
   ['qpc estimate <file>', 'price a Shopify query'],
   ['ls', 'list the sample query files'],
   ['cat <file>', 'print a sample query'],
-  ['clear', 'empty the screen'],
+  ['clear', 'empty the screen (Ctrl+C stops a command)'],
 ];
 
 export const help: Command = {
@@ -35,6 +35,8 @@ export const ls: Command = {
   },
 };
 
+const MAX_CAT = 20;
+
 export const cat: Command = {
   name: 'cat',
   run(args, ctx) {
@@ -42,11 +44,12 @@ export const cat: Command = {
       void ctx.print('Try: cat shop-info.graphql', 'bad');
       return;
     }
-    for (const f of args) {
-      const text = SAMPLE_FILES[f];
+    for (const f of args.slice(0, MAX_CAT)) {
+      const text = Object.hasOwn(SAMPLE_FILES, f) ? SAMPLE_FILES[f] : undefined;
       if (text === undefined) void ctx.print(`cat: ${f}: No such file or directory`, 'bad');
       else void ctx.print(text.replace(/\n+$/, ''), 'pre');
     }
+    if (args.length > MAX_CAT) void ctx.print(`cat: only the first ${MAX_CAT} files were read`, 'dim');
   },
 };
 

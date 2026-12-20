@@ -517,7 +517,7 @@ export function mountLab(root: HTMLElement, load: () => Promise<Lab>): { opened(
   });
   inp.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    const v = e.key === 'ArrowUp' ? history.prev() : history.next();
+    const v = e.key === 'ArrowUp' ? history.prev(inp.value) : history.next();
     if (v === null) return;
     e.preventDefault();
     inp.value = v;

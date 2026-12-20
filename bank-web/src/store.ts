@@ -8,6 +8,8 @@ import { Session, createAccount, deposit, hash, runIdempotent } from './ledger'
 
 export const MAX_SQL_CHARS = 2000
 export const MAX_ROWS = 50
+const MAX_CELL = 1000
+const clip = (s: string) => (s.length > MAX_CELL ? s.slice(0, MAX_CELL) + '\u2026' : s)
 const MAX_ACTIVITY = 20
 
 export interface Ids { sam: string; mia: string }
@@ -38,10 +40,12 @@ export async function runVisitorSql(db: PGlite, text: string): Promise<SqlResult
   const fail = (error: string): SqlResult => ({ ok: false, columns: [], rows: [], rowCount: 0, error })
   if (typeof text !== 'string' || text.trim() === '') return fail('Type one SQL statement.')
   if (text.length > MAX_SQL_CHARS) return fail(`That statement is too long (${MAX_SQL_CHARS} characters at most).`)
+  // Postgres runs on the page itself here, so sleeping would freeze the whole page.
+  if (/\bpg_sleep/i.test(text)) return fail('pg_sleep is turned off here, because it would freeze this page.')
   try {
     const r = await db.query<unknown[]>(text, [], { rowMode: 'array' })
     const columns = r.fields.map((f) => f.name)
-    const rows = r.rows.slice(0, MAX_ROWS).map((row) => row.map(cell))
+    const rows = r.rows.slice(0, MAX_ROWS).map((row) => row.map((v) => clip(cell(v))))
     const rowCount = columns.length > 0 ? r.rows.length : (r.affectedRows ?? 0)
     return { ok: true, columns, rows, rowCount }
   } catch (e) {
