@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { about } from '../src/commands/about';
 import { createMochaCommand, MOCHA_PHOTOS } from '../src/commands/mocha';
@@ -90,5 +90,13 @@ describe('stickPhoto', () => {
     const stuck = [...document.querySelectorAll<HTMLElement>('.mocha')];
     expect(stuck.map((e) => e.style.getPropertyValue('--x'))).toEqual(['0.25', '0.75']);
     expect(stuck.map((e) => e.querySelector('img')!.getAttribute('src'))).toEqual(['/mocha/01.jpg', '/mocha/02.jpg']);
+  });
+});
+
+describe('resume', () => {
+  it('is linked from the page and the file is there', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html.match(/href="Benz_Pham_Resume\.pdf"/g)).toHaveLength(2);
+    expect(readFileSync('public/Benz_Pham_Resume.pdf').subarray(0, 5).toString()).toBe('%PDF-');
   });
 });
