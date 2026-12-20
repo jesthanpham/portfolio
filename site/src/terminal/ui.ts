@@ -10,6 +10,10 @@ const el = (t: string, c?: string, x?: string) => {
 
 const HINTS = ['type help', 'type about me', 'type mocha me'];
 const HINT_MS = 2500;
+/** Older lines are dropped, so a long visit doesn't slow the page down. */
+const MAX_LINES = 600;
+/** Button presses past this many waiting commands are ignored. */
+const MAX_WAITING = 4;
 
 /** Wires the terminal markup (#term, #log, #prompt, #inp, #mirror) to a Terminal. */
 export function mountTerminal(registry: Registry) {
@@ -18,15 +22,18 @@ export function mountTerminal(registry: Registry) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ps = () => (pr.firstElementChild?.textContent ?? '') + ' ';
 
+  function addLine(cls: string, text: string) {
+    log.append(el('div', 'out ' + cls, text));
+    while (log.childElementCount > MAX_LINES) log.firstElementChild!.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+
   const t = new Terminal({
     registry,
     prompt: ps,
     wait: (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms)),
     sink: {
-      add(cls, text) {
-        log.append(el('div', 'out ' + cls, text));
-        log.scrollTop = log.scrollHeight;
-      },
+      add: addLine,
       clear: () => log.replaceChildren(),
     },
   });
@@ -41,12 +48,24 @@ export function mountTerminal(registry: Registry) {
   for (const e of ['input', 'keyup', 'click', 'select', 'focus']) inp.addEventListener(e, draw);
 
   let typing = 0, busy = false;
+  let pressed = 0;
+  let current = '', draft = ''; // the command being typed out by a button, and what the visitor had typed before it
   inp.addEventListener('focus', () => pr.classList.add('on'));
   inp.addEventListener('blur', () => { if (!busy) pr.classList.remove('on'); });
 
   /** Types the command into the prompt character by character, then runs it. */
   function type(cmd: string) {
-    if (calm) return void t.run(cmd);
+    if (busy && cmd === current) return; // a double click
+    if (t.pending >= MAX_WAITING) return;
+    if (calm) {
+      if (cmd === current && Date.now() - pressed < 400) return; // a double click
+      current = cmd;
+      pressed = Date.now();
+      return void t.run(cmd);
+    }
+    if (busy) void t.run(current); // a second button: run the first one now instead of losing it
+    else draft = inp.value;
+    current = cmd;
     const me = ++typing;
     busy = true;
     pr.classList.add('on');
@@ -62,7 +81,7 @@ export function mountTerminal(registry: Registry) {
       } else {
         setTimeout(() => {
           if (me !== typing) return;
-          inp.value = '';
+          inp.value = draft;
           draw();
           void t.run(cmd);
           end();
@@ -73,15 +92,28 @@ export function mountTerminal(registry: Registry) {
 
   pr.addEventListener('submit', (e) => {
     e.preventDefault();
+    const line = busy ? current : inp.value; // Enter while a button is typing runs the whole command, not half of it
+    inp.value = busy ? draft : '';
     typing++;
     busy = false;
-    void t.run(inp.value);
-    inp.value = '';
+    void t.run(line);
     draw();
   });
   inp.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c' && inp.selectionStart === inp.selectionEnd && !getSelection()?.toString()) {
+      e.preventDefault();
+      const running = t.pending > 0;
+      t.cancel();
+      addLine('ps', ps() + inp.value + '^C');
+      if (running) addLine('dim', 'Stopped showing that command. Anything it already sent to the database still counts.');
+      inp.value = busy ? draft : ''; // stopping a button gives back what the visitor had typed
+      typing++;
+      busy = false;
+      draw();
+      return;
+    }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    const v = e.key === 'ArrowUp' ? t.history.prev() : t.history.next();
+    const v = e.key === 'ArrowUp' ? t.history.prev(inp.value) : t.history.next();
     if (v === null) return;
     e.preventDefault();
     inp.value = v;

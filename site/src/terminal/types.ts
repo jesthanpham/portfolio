@@ -13,5 +13,6 @@ export interface Ctx {
 
 export interface Command {
   name: string;
-  run(args: string[], ctx: Ctx): void | Promise<void>;
+  /** `line` is the whole command line as typed, quotes included. */
+  run(args: string[], ctx: Ctx, line?: string): void | Promise<void>;
 }
