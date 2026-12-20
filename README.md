@@ -1,11 +1,10 @@
 # Portfolio
 
-My portfolio site: **https://benzpham.com/**
+My portfolio site: https://benzpham.com/
 
-It has a terminal and a database view where you can run two of my projects in your own browser, with nothing to
-install. There is no server: the site is static files.
+It has a terminal and a database view where you can run two of my projects in your browser, with nothing to install. There is no server, only static files.
 
-## What is real in the demos
+## What's real in the demos
 
 | In the demo | What it is |
 |---|---|
