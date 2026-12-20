@@ -38,4 +38,18 @@ describe('control center', () => {
     document.dispatchEvent(new CustomEvent('themechange', { detail: { system: true } }));
     expect(dark().getAttribute('aria-pressed')).toBe('false');
   });
+  it('has a Sound slider under Display that sets and saves the volume', () => {
+    const [bright, vol] = [...panel().querySelectorAll<HTMLInputElement>('.cc-range')];
+    expect(bright.getAttribute('aria-label')).toBe('Display brightness');
+    expect(vol.getAttribute('aria-label')).toBe('Sound volume');
+    const heard = vi.fn();
+    document.addEventListener('volumechange', heard);
+    vol.value = '0.25';
+    vol.dispatchEvent(new Event('input'));
+    expect((heard.mock.calls[0][0] as CustomEvent).detail).toBe(0.25);
+    expect(localStorage.getItem('volume')).toBe('0.25');
+    expect(vol.style.getPropertyValue('--fill-pct')).toBe('25%');
+    document.removeEventListener('volumechange', heard);
+    localStorage.removeItem('volume');
+  });
 });
