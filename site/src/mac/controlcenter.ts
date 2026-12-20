@@ -1,6 +1,7 @@
-// Control Center: the glass panel under the status button. Dark Mode, Put Windows Back, Full Screen and a brightness slider.
+// Control Center: the glass panel under the status button. Dark Mode, Put Windows Back, Full Screen, a brightness slider and a sound slider.
 import './controlcenter.css';
 import { getTheme, toggleTheme } from './theme';
+import { getVolume, setVolume } from './volume';
 import { reset } from './wm';
 
 const MIN = 0.35; // never fully black
@@ -50,10 +51,26 @@ export function initControlCenter(btn: HTMLElement) {
   range.value = '1';
   range.setAttribute('aria-label', 'Display brightness');
   display.append(Object.assign(document.createElement('span'), { textContent: 'Display' }), range);
-  panel.append(dark, back, full, display);
+  // Sound: the level the Music previews play at.
+  const sound = document.createElement('div');
+  sound.className = 'cc-wide';
+  const vol = document.createElement('input');
+  vol.type = 'range';
+  vol.className = 'cc-range';
+  vol.min = '0';
+  vol.max = '1';
+  vol.step = '0.01';
+  vol.value = String(getVolume());
+  vol.setAttribute('aria-label', 'Sound volume');
+  sound.append(Object.assign(document.createElement('span'), { textContent: 'Sound' }), vol);
+  const fillVol = () => vol.style.setProperty('--fill-pct', `${(Number(vol.value) || 0) * 100}%`);
+  vol.addEventListener('input', () => { fillVol(); setVolume(Number(vol.value)); });
+  fillVol();
+  panel.append(dark, back, full, display, sound);
   document.body.append(panel);
 
-  // Brightness: a CSS variable on <html>. #desk is filtered by it and a black layer behind #desk dims the wallpaper the same amount.
+  // Brightness: a CSS variable on <html>. #desk, the menu bar, the dock and notifications are filtered by it, and a black layer
+  // behind #desk dims the wallpaper the same amount. This panel stays bright so the slider can always be found.
   const dim = document.createElement('div');
   dim.className = 'cc-dim';
   dim.setAttribute('aria-hidden', 'true');

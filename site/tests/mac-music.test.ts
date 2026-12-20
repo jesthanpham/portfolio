@@ -6,6 +6,7 @@ vi.mock('../src/mac/wm', () => ({
   win: (id: string) => document.getElementById(`w-${id}`),
 }));
 import { initMusic } from '../src/mac/music';
+import { setVolume } from '../src/mac/volume';
 
 class FakeAudio {
   static made: FakeAudio[] = [];
@@ -67,6 +68,14 @@ describe('Music: album previews', () => {
     changed.forEach((fn) => fn());
     expect(audio().paused).toBe(true);
     expect(a.classList.contains('mu-on')).toBe(false);
+  });
+  it('plays at the saved sound level and follows the slider while playing', () => {
+    setVolume(0.3);
+    a.click();
+    expect(audio().volume).toBe(0.3);
+    setVolume(0.9);
+    expect(audio().volume).toBe(0.9);
+    setVolume(0.7);
   });
   it('leaves the album name as a plain link', () => {
     document.querySelector<HTMLElement>('.mu-name')!.addEventListener('click', (e) => e.preventDefault());
