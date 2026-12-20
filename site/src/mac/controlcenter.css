@@ -1,0 +1,17 @@
+/* Control Center panel (controlcenter.ts). Feature-only class names, so this is imported from the .ts. */
+.cc{position:fixed;top:33px;right:8px;z-index:9500;width:320px;padding:12px;border-radius:18px;background:var(--glass-strong);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--menu-shadow),inset 0 1px 0 rgba(255,255,255,.2);color:var(--text);font:400 13px/16px var(--font);display:grid;grid-template-columns:1fr 1fr;gap:10px;animation:ccIn .16s var(--ease);transform-origin:top right}
+.cc[hidden]{display:none}
+.cc-tile{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:14px;background:var(--fill);color:var(--text);text-align:left;font-weight:500;outline:0}
+.cc-tile:hover{background:var(--fill-hover)}
+.cc-tile:focus-visible,.cc-range:focus-visible{box-shadow:var(--focus-ring)}
+.cc-ico{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--fill-hover);color:var(--text)}
+.cc-tile[aria-pressed=true] .cc-ico{background:var(--accent);color:var(--on-accent)}
+.cc-wide{grid-column:1 / -1;display:grid;gap:8px;padding:10px 12px 12px;border-radius:14px;background:var(--fill);font-weight:600}
+.cc-range{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;border-radius:14px;background:linear-gradient(to right,#fff var(--fill-pct,100%),rgba(120,120,128,.35) var(--fill-pct,100%));outline:0;cursor:pointer}
+.cc-range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cc-range::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cc-dim{position:fixed;inset:0;background:#000;opacity:calc(1 - var(--bright,1));pointer-events:none}
+html[data-dim] #desk{filter:brightness(var(--bright,1))}
+@keyframes ccIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cc{animation:none}}
+@media(max-width:760px){.cc{left:8px;right:8px;width:auto}}
