@@ -18,6 +18,7 @@ import { initDesktop } from './desktop';
 import { initDock } from './dock';
 import { initFinder } from './finder';
 import { initMenubar } from './menubar';
+import { initMusic } from './music';
 import { greet, initNotify } from './notify';
 import { initProjects } from './projects';
 import { initQuickLook } from './quicklook';
@@ -38,6 +39,7 @@ initSpotlight();
 initQuickLook();
 initNotify();
 initAbout();
+initMusic();
 
 // Demo buttons type into the terminal, so show it first. Added before main.ts wires the same buttons.
 document.querySelectorAll('button[data-cmd]').forEach((b) => b.addEventListener('click', () => open('terminal', false)));
