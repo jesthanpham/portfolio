@@ -94,7 +94,7 @@ describe('finder', () => {
 
 describe('trash window markup', () => {
   it('is an empty Finder-style window with a status bar', () => {
-    const html = require('node:fs').readFileSync('mac.html', 'utf8') as string;
+    const html = require('node:fs').readFileSync('index.html', 'utf8') as string;
     const trash = html.slice(html.indexOf('id="w-trash"'));
     expect(trash).toContain('The Trash is empty.');
     expect(trash).toContain('class="fstat">0 items');

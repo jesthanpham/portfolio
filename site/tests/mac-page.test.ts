@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PROJECTS } from '../src/projects/content';
 
-const html = readFileSync('mac.html', 'utf8');
-const home = readFileSync('index.html', 'utf8');
+const html = readFileSync('index.html', 'utf8'); // the Mac desktop, now the home page
+const home = readFileSync('classic.html', 'utf8'); // the earlier plain page
 const doc = new DOMParser().parseFromString(html, 'text/html');
 // jsdom parses <noscript> as text when scripting is on; take it from the raw source instead
 const ns = new DOMParser().parseFromString(
@@ -11,15 +11,16 @@ const ns = new DOMParser().parseFromString(
 const hrefs = [...ns.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 const meta = (sel: string) => doc.head.querySelector(sel)?.getAttribute('content') ?? '';
 
-describe('mac.html head', () => {
-  it('stays out of search results until it is public', () => {
-    expect(meta('meta[name="robots"]')).toBe('noindex');
+describe('home page head', () => {
+  it('can be listed by search engines, and the earlier page cannot', () => {
+    expect(doc.head.querySelector('meta[name="robots"]')).toBeNull();
+    expect(home).toContain('<meta name="robots" content="noindex">');
   });
   it('has a title and description', () => {
     expect(doc.title.trim().length).toBeGreaterThan(0);
     expect(meta('meta[name="description"]').length).toBeGreaterThan(0);
   });
-  it('shares the home page canonical, title, description and social image', () => {
+  it('shares the earlier page\'s canonical, title, description and social image', () => {
     const h = new DOMParser().parseFromString(home, 'text/html');
     expect(doc.title).toBe(h.title);
     expect(meta('meta[name="description"]')).toBe(h.head.querySelector('meta[name="description"]')!.getAttribute('content'));

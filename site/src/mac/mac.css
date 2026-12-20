@@ -1,4 +1,4 @@
-/* The site as a Mac desktop (mac.html). Loads after style.css and projects.css. Base, desk and desktop icons; the rest is in menubar, windows, finder and dock .css. */
+/* The site as a Mac desktop (index.html). Loads after style.css and projects.css. Base, desk and desktop icons; the rest is in menubar, windows, finder and dock .css. */
 html,body{height:100%;overflow:hidden}
 body{padding:0;background:#2f7fbe url(./local/wall.jpg) center/cover;font:14px/1.45 var(--font,-apple-system,BlinkMacSystemFont,system-ui,sans-serif);color:var(--text,#1d1d1f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :root[data-theme=dark] body{background:#0b1a2a linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(./local/wall.jpg) center/cover} /* same photo, dimmed */

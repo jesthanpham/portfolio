@@ -227,7 +227,7 @@ describe('bank cheat', () => {
   });
 
   it('the Payments Ledger card has a Try to cheat button for it', () => {
-    const html = readFileSync('index.html', 'utf8');
+    const html = readFileSync('classic.html', 'utf8');
     expect(html).toMatch(/<button[^>]*data-cmd="bank cheat"[^>]*>Try to cheat<\/button>/);
   });
 });
