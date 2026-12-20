@@ -1,4 +1,6 @@
 let audio: AudioContext | undefined;
+/** The oldest photo comes down when there are more than this. */
+const MAX_PHOTOS = 22;
 
 /** Must be called while the visitor's key press still counts, or the browser keeps the sound off. */
 function wakeAudio(): void {
@@ -46,5 +48,7 @@ export async function stickPhoto(src: string, random: () => number = Math.random
   photo.style.setProperty('--shape', String(img.naturalWidth / img.naturalHeight));
   photo.append(img);
   document.body.append(photo);
+  const all = document.querySelectorAll('.mocha');
+  if (all.length > MAX_PHOTOS) all[0].remove();
   whoop();
 }

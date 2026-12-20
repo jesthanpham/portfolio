@@ -110,3 +110,42 @@ describe('Database tab links in the terminal', () => {
     expect(lines.at(-1)).toEqual(['dim', 'Try: help']);
   });
 });
+
+describe('Terminal under stress', () => {
+  it('cat treats built-in object names as missing files, and reads at most 20', async () => {
+    const { t, lines } = make(createRegistry());
+    for (const n of ['constructor', '__proto__', 'toString']) {
+      await t.run(`cat ${n}`);
+      expect(lines.at(-1)).toEqual(['bad', `cat: ${n}: No such file or directory`]);
+    }
+    lines.length = 0;
+    await t.run('cat ' + 'x '.repeat(500));
+    expect(lines.length).toBe(22);
+  });
+
+  it('cancel drops the running command, what it prints later, and the ones waiting', async () => {
+    let finish = () => {};
+    const ran: string[] = [];
+    const r = new Registry()
+      .register({ name: 'slow', run: async (_a, ctx) => { await new Promise<void>((d) => { finish = d; }); void ctx.print('late'); } })
+      .register({ name: 'next', run: (a, ctx) => { ran.push(a[0]); void ctx.print('ran ' + a[0]); } });
+    const { t, lines } = make(r);
+    void t.run('slow');
+    void t.run('next waiting');
+    await new Promise((d) => setTimeout(d));
+    t.cancel();
+    await t.run('next after');
+    finish();
+    await new Promise((d) => setTimeout(d));
+    expect(ran).toEqual(['after']);
+    expect(lines.some((l) => l[1] === 'late')).toBe(false);
+    expect(t.pending).toBe(0);
+  });
+
+  it('history gives back a half-typed line', () => {
+    const h = new History();
+    h.push('ls');
+    expect(h.prev('bank pa')).toBe('ls');
+    expect(h.next()).toBe('bank pa');
+  });
+});
