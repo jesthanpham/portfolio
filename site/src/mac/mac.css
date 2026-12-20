@@ -1,0 +1,21 @@
+/* The site as a Mac desktop (mac.html). Loads after style.css and projects.css. Base, desk and desktop icons; the rest is in menubar, windows, finder and dock .css. */
+html,body{height:100%;overflow:hidden}
+body{padding:0;background:#2f7fbe url(./local/wall.jpg) center/cover;font:14px/1.45 var(--font,-apple-system,BlinkMacSystemFont,system-ui,sans-serif);color:var(--text,#1d1d1f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:root[data-theme=dark] body{background:#0b1a2a linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(./local/wall.jpg) center/cover} /* same photo, dimmed */
+[hidden]{display:none!important}
+button,a{-webkit-user-select:none;user-select:none}
+/* The desktop, dock, menu bars and every window's chrome are not selectable; only the content people read is.
+   windows.css turns text back on under .w .c; the Finder and Trash are .c too, so they switch back off here with a more specific selector. */
+#desk{-webkit-user-select:none;user-select:none}
+.w .c.finder,.w .c.finder *,.w .c.ftrash,.w .c.ftrash *{-webkit-user-select:none;user-select:none}
+.w .pbody,.w .pbody *,.w .about,.w .about *,.w .cards,.w .cards *,.w .log,.w .log *{-webkit-user-select:text;user-select:text}
+
+#desk{position:fixed;inset:0}
+/* Desktop icons: a right-aligned column, like macOS. Selection: translucent backdrop on the icon, accent pill on the name. */
+.icons{position:absolute;top:44px;right:12px;display:grid;gap:14px;width:100px;justify-items:center}
+.icons button{cursor:default;position:relative;display:block;width:100%;text-align:center;color:#fff;font:500 12px/1.25 var(--font,sans-serif);text-shadow:0 1px 3px rgba(0,0,0,.7);border-radius:8px;padding:4px 2px 5px}
+.icons img{display:block;width:64px;height:64px;margin:0 auto 3px;padding:3px;box-sizing:border-box;border-radius:10px}
+.icons button>span:not(.hint){display:inline-block;max-width:94px;padding:1px 6px;border-radius:5px;overflow-wrap:anywhere;text-wrap:balance}
+.icons .sel img{background:rgba(190,198,212,.38)}
+.icons .sel>span:not(.hint){background:var(--accent);text-shadow:none}
+.icons button:focus-visible{box-shadow:var(--focus-ring);outline:0}

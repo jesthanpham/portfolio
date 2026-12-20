@@ -1,0 +1,21 @@
+/* Menus: menu bar dropdowns, submenus and right-click menus (menu.ts). Tahoe: glass, 12px radius, accent pill on the row under the pointer. */
+.mm{position:fixed;z-index:9500;min-width:200px;padding:5px;border-radius:var(--radius-menu);background:var(--menu-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--menu-shadow),inset 0 1px 0 rgba(255,255,255,.18);color:var(--text);font:400 13px/16px var(--font);text-shadow:none;white-space:nowrap;outline:0;-webkit-user-select:none;user-select:none;animation:mmIn .12s var(--ease)}
+.mm.sub{-webkit-backdrop-filter:none;backdrop-filter:none;position:absolute;left:calc(100% - 3px);top:-6px;z-index:1;background:var(--glass-strong);animation:none}
+.mm.sub.flip{left:auto;right:calc(100% - 3px)}
+.mi{position:relative;display:flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--radius-item);cursor:default;outline:0}
+.mm.ck>.mi{padding-left:4px}
+.mk{display:none;width:18px;flex:none;align-items:center;justify-content:center}
+.mm.ck>.mi>.mk{display:flex}
+.lb{flex:1}
+.sc{margin-left:28px;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.ch{margin-left:24px;display:flex;color:var(--text-2)}
+.mi:focus,.mi.open{background:var(--accent);color:var(--on-accent)}
+.mi:focus .sc,.mi.open .sc,.mi:focus .ch,.mi.open .ch{color:inherit;opacity:.85}
+.mi.off{color:var(--text-disabled)}
+.mi.off:focus{background:transparent;color:var(--text-disabled)}
+.mi.off .sc{color:inherit}
+.ms{height:1px;margin:5px 10px;background:var(--sep)}
+@keyframes mmIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mm{animation:none}}
+@media(max-width:760px){.mi{height:32px;font-size:14px}.ms{margin:4px 10px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mm{background:var(--glass-strong)}}

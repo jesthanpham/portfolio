@@ -1,0 +1,12 @@
+/* Music: the albums I have on repeat. Each cover opens the album on Apple Music. */
+.mu{padding:2px 24px 18px}
+.mu h1{margin:2px 0 12px;padding:0;font:700 22px/1.2 var(--font);letter-spacing:-.015em;color:var(--text);animation:none}
+.mu-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;font:14px/1.3 var(--font)}
+.mu-grid a{display:block;color:inherit;text-decoration:none;border-radius:10px;cursor:default}
+.mu-grid a:focus-visible{box-shadow:var(--focus-ring);outline:0}
+.mu-grid img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:8px;background:var(--fill);box-shadow:0 0 0 .5px var(--sep),0 2px 8px rgba(0,0,0,.18);transition:transform .2s var(--ease);-webkit-user-select:none;user-select:none}
+.mu-grid a:hover img{transform:scale(1.03)}
+.mu-grid b{display:block;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-grid span{display:block;color:var(--text-3);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.mu{padding:6px 20px 22px}.mu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+@media(prefers-reduced-motion:reduce){.mu-grid img{transition:none}}

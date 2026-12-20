@@ -1,0 +1,20 @@
+/* The bar itself. Tahoe's bar is see-through: no fill, white text over the wallpaper.
+   Legibility on a light wallpaper comes from a soft text shadow plus a very faint top scrim (both themes). */
+.mb{position:fixed;inset:0 0 auto;height:30px;z-index:9000;display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:#fff;font:400 13px/1 var(--font);text-shadow:0 0 6px rgba(0,20,50,.45),0 1px 1px rgba(0,0,0,.18);white-space:nowrap;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,0));-webkit-user-select:none;user-select:none}
+.mb-l,.mb-r{display:flex;align-items:center;gap:1px}
+.mb button{color:inherit;text-shadow:inherit;font:inherit}
+.mb-t,.mb-s{display:flex;align-items:center;height:22px;padding:0 9px;border-radius:6px;outline:0}
+.mb-t:hover,.mb-s:hover,.mb-t.mb-on,.mb-s[aria-expanded=true]{background:rgba(255,255,255,.24)}
+.mb-t:focus-visible,.mb-s:focus-visible{box-shadow:var(--focus-ring)}
+.mb .apple{padding:0 10px}
+.mb .apple svg{display:block;height:15px;width:auto}
+.mb .app{font-weight:700}
+.mb-s{padding:0 7px}
+.mb-s svg{display:block;filter:drop-shadow(0 0 3px rgba(0,20,50,.4))}
+.mb time{padding:0 8px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .mb-x{display:none}
+ .mb-t{padding:0 10px;height:30px}
+ .mb-s{height:30px;padding:0 9px}
+ .mb time{padding:0 4px;font-size:12px}
+}

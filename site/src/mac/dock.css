@@ -1,0 +1,21 @@
+/* Tahoe dock: a floating glass shelf. Icons are sized by --icon and --s (the magnification the script sets). */
+.dock{--icon:54px;position:fixed;z-index:8000;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:6px;height:68px;padding:7px 10px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset 0 0 0 .5px var(--glass-border),inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.22);-webkit-user-select:none;user-select:none}
+.dock button{cursor:default;position:relative;flex:none;display:block;width:calc(var(--icon)*var(--s,1));height:calc(var(--icon)*var(--s,1));border-radius:12px;-webkit-tap-highlight-color:transparent}
+.dock img{display:block;width:100%;height:100%;pointer-events:none}
+.dock hr{align-self:stretch;flex:none;border:0;width:1px;margin:6px 3px 10px;background:var(--sep)}
+.dock button:focus-visible{box-shadow:var(--focus-ring);outline:0}
+.dock .running::after{content:"";position:absolute;left:50%;bottom:-5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--dock-dot)}
+/* The name label: a glass pill above the icon, following its (magnified) top edge. */
+.dock button::before{content:attr(data-name);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:4px 11px;border-radius:9px;background:var(--menu-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--menu-shadow);color:var(--text);font:500 13px/1.2 var(--font);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.dock button:hover::before,.dock button:focus-visible::before{opacity:1}
+.dock.dk-menu button::before{opacity:0!important}
+.dock .bounce{animation:dock-hop .5s var(--ease) 2}
+@keyframes dock-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-24px)}}
+
+@media (hover:none){.dock button:hover::before{opacity:0}}
+@media (prefers-reduced-motion:reduce){.dock .bounce{animation:none}.dock button::before{transition:none}}
+@media (max-width:760px){
+ .dock{--icon:min(40px,calc((100vw - 70px)/8));gap:4px;height:auto;padding:6px 8px;border-radius:20px;max-width:calc(100vw - 12px)}
+ .dock hr{margin:4px 2px 8px}
+ .dock button::before{display:none}
+}
