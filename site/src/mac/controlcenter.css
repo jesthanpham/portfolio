@@ -11,7 +11,7 @@
 .cc-range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cc-range::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cc-dim{position:fixed;inset:0;background:#000;opacity:calc(1 - var(--bright,1));pointer-events:none}
-html[data-dim] #desk{filter:brightness(var(--bright,1))}
+html[data-dim] #desk,html[data-dim] .mb,html[data-dim] .dock,html[data-dim] .nstack{filter:brightness(var(--bright,1))}
 @keyframes ccIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cc{animation:none}}
 @media(max-width:760px){.cc{left:8px;right:8px;width:auto}}
