@@ -1,25 +1,23 @@
 <!DOCTYPE html>
-<!-- Source of site/public/preview-desktop.jpg, the link preview image for the home page. From the repo root:
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --window-size=1200,630 --force-device-scale-factor=2 --screenshot=/tmp/preview.png "file://$PWD/design/preview.html"
-sips -s format jpeg -s formatOptions 82 /tmp/preview.png --out site/public/preview-desktop.jpg -->
+<!-- Source of site/public/preview-sunset.jpg, the link preview image (the same picture as the LinkedIn Featured thumbnail). From the repo root:
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --window-size=1200,627 --force-device-scale-factor=2 --screenshot=/tmp/preview.png "file://$PWD/design/preview.html"
+sips -s format jpeg -s formatOptions 85 /tmp/preview.png --out site/public/preview-sunset.jpg -->
 <html lang="en"><meta charset="utf-8"><title>Link preview</title>
 <style>
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url("fonts/instrument-sans-latin.woff2") format("woff2")}
 *{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;overflow:hidden;position:relative;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;background:#2a2238 url(../site/src/mac/local/wall.jpg) center 34%/cover}
-.mb{position:absolute;inset:0 0 auto;height:44px;display:flex;align-items:center;gap:26px;padding:0 24px;font-size:20px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-.mb svg{width:20px;height:24px;margin-right:2px}.mb b{font-weight:700}.mb span:last-child{margin-left:auto}
-.win{position:absolute;left:70px;right:70px;top:84px;height:372px;border-radius:26px;background:rgba(28,28,30,.9);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 30px 70px -10px rgba(0,0,0,.6);display:flex;align-items:center;gap:44px;padding:36px 52px 0}
-.lights{position:absolute;left:26px;top:24px;display:flex;gap:12px}
-.lights i{width:20px;height:20px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
-.win img{flex:none;width:206px;height:275px;border-radius:28px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.35)}
-h1{font-size:104px;line-height:1;font-weight:700;letter-spacing:-.03em}
-p{margin-top:20px;font-size:35px;line-height:1.25;color:rgba(235,235,245,.72)}
-.dock{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:14px;padding:12px 16px;border-radius:34px;background:rgba(40,40,46,.5);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 12px 30px rgba(0,0,0,.35)}
-.dock img{width:88px;height:88px;display:block}
+body{width:1200px;height:627px;overflow:hidden;color:#fff;padding:34px 56px 0;font-family:"Instrument Sans",sans-serif;
+  background:linear-gradient(rgba(8,10,30,.42),rgba(8,10,30,.18) 40%,rgba(8,10,30,0) 62%),url("../site/src/mac/local/wall.jpg") center -120px/1200px auto}
+h1{font-size:108px;line-height:1;font-weight:650;letter-spacing:-.02em}
+h1+p{font-size:47px;line-height:1.2;font-weight:560;margin:8px 0 26px;white-space:nowrap}
+.win{height:460px;border-radius:16px;overflow:hidden;background:#161616;color:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 14px 28px -6px rgba(0,0,0,.55)}
+.bar{height:48px;background:#3a3a3c;display:flex;align-items:center;gap:11px;padding-left:18px}
+.bar i{width:20px;height:20px;border-radius:50%;background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
+pre{padding:20px 32px;font:600 58px/1.4 "SF Mono",Menlo,monospace;white-space:pre}
+.good{color:#6ff09a}
 </style>
-<div class="mb"><svg viewBox="0 0 697.8 833.5"><path id="a" fill="#fff" d="M356.4 222.7Q378.4 222.7 428.2 205.6Q478.0 188.5 514.6 188.5Q574.7 188.5 621.6 220.7Q647.9 239.3 673.8 271.0Q634.8 304.2 616.7 330.1Q584.0 377.0 584.0 433.6Q584.0 495.6 618.7 545.4Q653.3 595.2 697.8 608.4Q679.2 668.5 636.2 733.9Q571.3 832.0 507.3 832.0Q481.9 832.0 437.3 815.9Q392.6 799.8 361.8 799.8Q331.1 799.8 290.3 816.7Q249.5 833.5 224.1 833.5Q147.5 833.5 73.7 703.6Q0.0 575.2 0.0 451.7Q0.0 336.9 56.4 264.6Q112.8 192.4 198.7 192.4Q235.4 192.4 287.4 207.5Q339.4 222.7 356.4 222.7ZM509.3 21.0Q509.3 52.2 494.6 89.4Q480.0 126.5 448.2 158.2Q420.9 185.1 394.0 194.3Q377.0 199.7 342.3 202.6Q343.3 128.4 381.1 74.2Q418.9 20.0 506.3 0.0Q508.3 6.3 508.8 11.2Q509.3 16.1 509.3 21.0Z"/></svg><b>Notes</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span><span>benzpham.com</span></div>
-<div class="win"><div class="lights"><i></i><i></i><i></i></div>
-<img src="../site/src/mac/me.jpg" alt="">
-<div><h1>Hi, I’m Benz.</h1><p>Computer science at Carleton. Looking for software and data internships, summer 2027.</p></div></div>
-<div class="dock"><img src="../site/src/mac/local/finder.png"><img src="../site/src/mac/local/notes.png"><img src="../site/src/mac/local/terminal.png"><img src="../site/src/mac/local/safari.png"><img src="../site/src/mac/local/music.png"><img src="../site/src/mac/local/mail.png"></div>
-</html>
+<h1>Benz Pham</h1><p>I build software you can try in your browser.</p>
+<div class="win"><div class="bar"><i></i><i></i><i></i></div>
+<pre>~ % bank pay sam mia 5
+<span class="good">Paid $5.00 from Sam to Mia.</span>
+Sam $15.00   Mia $5.00</pre></div></html>
