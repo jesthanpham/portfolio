@@ -106,7 +106,7 @@ export const PROJECTS: Project[] = [
       { name: 'Docker', does: 'Packages everything so it runs the same on my laptop and in the cloud.' },
     ],
     links: [
-      { label: 'Open site', href: 'https://fighterprints.up.railway.app' },
+      { label: 'Open site', href: 'https://fighterprints.benzpham.com' },
       { label: 'GitHub', href: 'https://github.com/jesthanpham/fighterprints' },
     ],
   },
