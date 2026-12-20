@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PROJECTS } from '../src/projects/content';
+
+const html = readFileSync('mac.html', 'utf8');
+const home = readFileSync('index.html', 'utf8');
+const doc = new DOMParser().parseFromString(html, 'text/html');
+// jsdom parses <noscript> as text when scripting is on; take it from the raw source instead
+const ns = new DOMParser().parseFromString(
+  `<body>${/<noscript>([\s\S]*?)<\/noscript>/.exec(html)![1]}</body>`, 'text/html');
+const hrefs = [...ns.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+const meta = (sel: string) => doc.head.querySelector(sel)?.getAttribute('content') ?? '';
+
+describe('mac.html head', () => {
+  it('stays out of search results until it is public', () => {
+    expect(meta('meta[name="robots"]')).toBe('noindex');
+  });
+  it('has a title and description', () => {
+    expect(doc.title.trim().length).toBeGreaterThan(0);
+    expect(meta('meta[name="description"]').length).toBeGreaterThan(0);
+  });
+  it('shares the home page canonical, title, description and social image', () => {
+    const h = new DOMParser().parseFromString(home, 'text/html');
+    expect(doc.title).toBe(h.title);
+    expect(meta('meta[name="description"]')).toBe(h.head.querySelector('meta[name="description"]')!.getAttribute('content'));
+    expect(doc.head.querySelector('link[rel="canonical"]')!.getAttribute('href'))
+      .toBe(h.head.querySelector('link[rel="canonical"]')!.getAttribute('href'));
+    expect(meta('meta[property="og:image"]')).toBe(h.head.querySelector('meta[property="og:image"]')!.getAttribute('content'));
+    expect(doc.head.querySelector('link[rel="icon"]')!.getAttribute('href'))
+      .toBe(h.head.querySelector('link[rel="icon"]')!.getAttribute('href'));
+  });
+  it('has theme-color for light and dark, and color-scheme', () => {
+    expect(doc.head.querySelector('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).not.toBeNull();
+    expect(doc.head.querySelector('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).not.toBeNull();
+    expect(meta('meta[name="color-scheme"]')).toBe('light dark');
+  });
+  it('paints the wallpaper blue before CSS loads', () => {
+    expect(html).toContain('html{background:#0b2a6b}');
+  });
+  it('applies the saved theme early with the same key theme.ts saves under', () => {
+    const key = /const KEY = '([^']+)'/.exec(readFileSync('src/mac/theme.ts', 'utf8'))![1];
+    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('localStorage'))!;
+    expect(inline).toContain(`localStorage.getItem('${key}')`);
+    expect(inline).toContain("dataset.theme='dark'");
+  });
+  it('still loads the desktop as a module', () => {
+    expect(doc.querySelector('script[type="module"][src="/src/mac/mac.ts"]')).not.toBeNull();
+  });
+});
+
+describe('no-JavaScript fallback', () => {
+  it('is the first child of body and hides the desktop', () => {
+    expect(doc.body.firstElementChild?.tagName).toBe('NOSCRIPT');
+    expect(html).toMatch(/<noscript><style>\.mb,#desk,\.dock\{display:none\}/);
+  });
+  it('has the name and intro', () => {
+    expect(ns.body.textContent).toContain('Benz Pham');
+    expect(ns.body.textContent).toContain('Computer science student at Carleton University');
+  });
+  it('links to resume, GitHub, LinkedIn and email', () => {
+    expect(hrefs).toContain('/Benz_Pham_Resume.pdf');
+    expect(hrefs).toContain('https://github.com/jesthanpham');
+    expect(hrefs).toContain('https://www.linkedin.com/in/benzjpham/');
+    expect(hrefs).toContain('mailto:benzjpham@gmail.com');
+  });
+  it.each(PROJECTS)('$name is listed with its description and every link', (p) => {
+    const heading = [...ns.querySelectorAll('h3')].find((h) => h.textContent === p.name);
+    expect(heading, `${p.name} heading`).toBeTruthy();
+    for (const l of p.links) expect(hrefs, `${p.name} ${l.label}`).toContain(l.href);
+  });
+  it('uses the same one-line project descriptions as the home page', () => {
+    const h = new DOMParser().parseFromString(home, 'text/html');
+    for (const p of PROJECTS) {
+      const named = h.querySelector(`button[data-project="${p.id}"]`)!;
+      const text = (named.closest('section, li')!.querySelector('p')!).textContent!;
+      expect(ns.body.textContent, p.name).toContain(text);
+    }
+  });
+});

@@ -1,0 +1,46 @@
+// The site as a Mac desktop. The terminal, database tab and project text are the same code the normal page uses.
+import './theme'; // first, so the saved light/dark choice is applied before anything paints
+import '../style.css';
+import '../projects/projects.css';
+// Fixed order: later files rely on overriding earlier ones at the same specificity (.finder after .c).
+import './tokens.css';
+import './mac.css';
+import './menubar.css';
+import './menu.css';
+import './windows.css';
+import './finder.css';
+import './dock.css';
+import './music.css';
+import mail from './local/mail.png';
+import { initAbout } from './about';
+import { initBoot } from './boot';
+import { initDesktop } from './desktop';
+import { initDock } from './dock';
+import { initFinder } from './finder';
+import { initMenubar } from './menubar';
+import { greet, initNotify } from './notify';
+import { initProjects } from './projects';
+import { initQuickLook } from './quicklook';
+import { initSafari, mountSafariToolbar } from './safari';
+import { initSpotlight } from './spotlight';
+import { initWindows, open, reset } from './wm';
+
+const booted = initBoot(); // covers the page while the desktop builds underneath
+initProjects();
+initSafari(); // adds its window, so it has to come before initWindows
+initWindows();
+mountSafariToolbar();
+initMenubar();
+initDock();
+initDesktop();
+initFinder();
+initSpotlight();
+initQuickLook();
+initNotify();
+initAbout();
+
+// Demo buttons type into the terminal, so show it first. Added before main.ts wires the same buttons.
+document.querySelectorAll('button[data-cmd]').forEach((b) => b.addEventListener('click', () => open('terminal', false)));
+reset();
+void import('../main');
+void booted.then(() => greet(mail));

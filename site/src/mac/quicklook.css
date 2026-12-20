@@ -1,0 +1,39 @@
+/* Quick Look: a floating preview panel, Tahoe window look. Unique class names (ql-*). */
+.ql{position:fixed;z-index:9600;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,92vw);max-height:80vh;display:flex;flex-direction:column;overflow:hidden;background:var(--win);color:var(--text);font-family:var(--font);border-radius:var(--radius-win,16px);box-shadow:var(--shadow-key)}
+.ql[hidden]{display:none}
+.ql.ql-in{animation:ql-in 180ms var(--ease) both}
+@keyframes ql-in{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.ql.ql-in{animation:ql-fade 120ms linear both}@keyframes ql-fade{from{opacity:0}to{opacity:1}}}
+.ql-bar{flex:none;position:relative;height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-bottom:.5px solid var(--sep);-webkit-user-select:none;user-select:none}
+.ql-x{position:absolute;left:14px;width:13px;height:13px;border-radius:50%;background:#ff5f57;color:transparent;font:700 10px/1 var(--font);display:grid;place-items:center;padding:0}
+.ql-x::before{content:"";position:absolute;inset:-8px}
+.ql-bar:hover .ql-x,.ql-x:focus-visible{color:rgba(0,0,0,.6)}
+.ql-title{display:flex;align-items:center;gap:7px;font:600 13.5px/1 var(--font);max-width:calc(100% - 170px);overflow:hidden;white-space:nowrap}
+.ql-title img{width:18px;height:18px}
+.ql-title span{overflow:hidden;text-overflow:ellipsis}
+.ql-open{position:absolute;right:12px;font:600 13px/1 var(--font);background:var(--accent);color:var(--on-accent);border-radius:99px;padding:6px 16px}
+.ql-open:hover{background:var(--accent-press)}
+.ql button:focus-visible,.ql a:focus-visible{box-shadow:var(--focus-ring);outline:0}
+.ql-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.ql-proj{display:flex;gap:22px;padding:26px 28px 28px;align-items:flex-start}
+.ql-proj>img,.ql-fold>img{flex:none;width:112px;height:112px;object-fit:contain}
+.ql-info{min-width:0;flex:1}
+.ql-info h3{font:700 22px/1.25 var(--font);margin:0 0 8px}
+.ql-info p{margin:0 0 16px;font-size:15px;line-height:1.5;color:var(--text-2)}
+.ql-info h4{margin:0 0 8px;font:600 12px/1 var(--font);color:var(--text-3);text-transform:uppercase;letter-spacing:.04em}
+.ql-pills,.ql-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.ql-pills span{font-size:13px;font-weight:500;background:var(--fill);border-radius:99px;padding:4px 12px}
+.ql-links a{font-size:13px;font-weight:500;text-decoration:none;color:var(--text);background:var(--fill);border-radius:var(--radius-ctl,8px);padding:6px 14px}
+.ql-links a:hover{background:var(--fill-hover)}
+.ql-fold{display:flex;gap:22px;padding:26px 28px 28px;align-items:flex-start}
+.ql-fold ul{margin:12px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.9}
+.ql-fold li+li{border-top:.5px solid var(--sep)}
+.ql-sub{margin:0;font-size:13px;color:var(--text-3)}
+.ql-pdf{display:block;width:100%;height:min(70vh,640px);border:0;background:var(--win-2)}
+@media(max-width:760px){
+ .ql{width:calc(100vw - 16px);max-height:75vh}
+ .ql-proj,.ql-fold{flex-direction:column;padding:20px}
+ .ql-proj>img,.ql-fold>img{width:72px;height:72px}
+ .ql-title{max-width:calc(100% - 150px)}
+ .ql-pdf{height:min(60vh,560px)}
+}
