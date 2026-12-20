@@ -1,4 +1,4 @@
-# Publishes the site at https://jesthanpham.github.io/portfolio/ on every push to main.
+# Publishes the site at https://benzpham.com/ on every push to main.
 name: GitHub Pages
 on:
   push:

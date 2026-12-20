@@ -1,6 +1,6 @@
 # Portfolio
 
-My portfolio site: **https://jesthanpham.github.io/portfolio/**
+My portfolio site: **https://benzpham.com/**
 
 It has a terminal and a database view where you can run two of my projects in your own browser, with nothing to
 install. There is no server: the site is static files.
