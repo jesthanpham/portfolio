@@ -10,7 +10,7 @@ const mark = () => { try { sessionStorage.setItem('booted', '1'); } catch { /* p
 
 /** Short Mac start-up screen. Resolves once the desktop is showing. Any click, tap or key skips it. */
 export function initBoot(): Promise<void> {
-  const shown = () => document.documentElement.classList.remove('pre-boot'); // mac.html hides the page until now so the desktop never flashes first
+  const shown = () => document.documentElement.classList.remove('pre-boot'); // index.html hides the page until now so the desktop never flashes first
   if (calm || seen()) { shown(); return Promise.resolve(); }
   return new Promise((resolve) => {
     const layer = el('div', 'boot');
