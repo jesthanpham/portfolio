@@ -57,6 +57,10 @@ export function home(id: string, vw: number, vh: number): Box {
       const mw = Math.min(640, W - 80), mh = Math.min(330, floor - MENU - 12);
       return { x: Math.round((W - mw) / 2), y: Math.max(MENU + 12, Math.round(vh * 0.3)), w: mw, h: mh };
     }
+    case 'hevy': { // a tall, phone-like column in the middle
+      const hw = Math.min(440, W - 80), hy = MENU + 40;
+      return { x: Math.round((W - hw) / 2), y: hy, w: hw, h: Math.max(200, Math.min(600, floor - hy)) };
+    }
     case 'trash': return { x: Math.round(W / 2 - 170), y: Math.round(vh * 0.28) + 40, w: 420, h: 190 };
     default: return { x: Math.round(W / 2 - 210), y: Math.round(vh * 0.28), w: 420, h: 190 };
   }
