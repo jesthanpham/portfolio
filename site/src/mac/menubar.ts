@@ -111,6 +111,7 @@ export const MENUS: Record<string, () => Item[]> = {
     { label: 'Contact', run: () => open('contact') },
     { label: 'Terminal', run: () => open('terminal') },
     { label: 'Music', run: () => open('music') },
+    { label: 'Hevy', run: () => open('hevy') },
     'sep',
     ...PROJECTS.map((p): Item => ({ label: p.name, run: () => open(p.id) })),
     'sep',

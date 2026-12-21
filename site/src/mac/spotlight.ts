@@ -34,6 +34,7 @@ export function buildIndex(projects: Project[]): Item[] {
     win('resume', 'Resume', 'PDF', 'resume cv pdf experience'),
     win('contact', 'Contact', 'Window', 'contact email reach hire'),
     win('music', 'Music', 'Window', 'music albums listening songs apple music'),
+    win('hevy', 'Hevy', 'Window', 'hevy gym workout split routine lifting exercise fitness'),
     win('terminal', 'Terminal', 'Window', 'terminal shell command line'),
     win('finder', 'Projects', 'Finder', 'projects finder work folder'),
     { id: 'github', title: 'GitHub', subtitle: 'github.com/jesthanpham', kind: 'Links', keywords: 'github code repositories git', run: link(GITHUB) },

@@ -4,7 +4,7 @@ import { APPS, type App } from './apps';
 import { popup, type Item } from './menu';
 import { front, idOf, minimisedOf, onChange, open, quit, windowsOf, wins } from './wm';
 
-const ICONS = import.meta.glob('./local/*.png', { eager: true, import: 'default' }) as Record<string, string>;
+const ICONS = import.meta.glob(['./local/*.png', './local/hevy.svg'], { eager: true, import: 'default' }) as Record<string, string>;
 const GITHUB = 'https://github.com/jesthanpham';
 const MAX = 1.6; // biggest magnification
 const SPREAD = 60; // width of the bell: neighbours (~60px away) get ~1.36x, the next ones ~1.08x
@@ -70,7 +70,7 @@ export function initDock() {
     b.setAttribute('aria-label', a.opens ? `${a.name}: ${a.opens}` : a.name);
     b.tabIndex = buttons.length ? -1 : 0;
     const img = new Image();
-    img.src = ICONS[`./local/${a.icon}.png`] ?? '';
+    img.src = ICONS[`./local/${a.icon}.png`] ?? ICONS[`./local/${a.icon}.svg`] ?? '';
     img.alt = '';
     img.draggable = false;
     b.append(img);
