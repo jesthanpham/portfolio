@@ -23,7 +23,7 @@ function fits(id: string, vw: number, vh: number) {
 
 describe('home() puts each window on the desk', () => {
   for (const [vw, vh] of VIEWPORTS) {
-    for (const id of ['about', 'terminal', 'finder', 'resume', 'contact', 'trash', 'safari', 'music', PROJECTS[0].id, PROJECTS[PROJECTS.length - 1].id]) {
+    for (const id of ['about', 'terminal', 'finder', 'resume', 'contact', 'trash', 'safari', 'music', 'hevy', PROJECTS[0].id, PROJECTS[PROJECTS.length - 1].id]) {
       it(`${id} at ${vw}x${vh}`, () => fits(id, vw, vh));
     }
   }

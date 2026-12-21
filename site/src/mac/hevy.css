@@ -1,0 +1,19 @@
+/* Hevy: my current routine, styled after the routine screen in the Hevy app: blue exercise names on white (light mode) or black (dark mode). */
+#w-hevy{--hv:#0b72e0;--hv-bg:#fff;--hv-text:#000;--hv-dim:#6e6e73;--hv-line:#e3e3e8;background:var(--hv-bg);color:var(--hv-text)}
+:root[data-theme=dark] #w-hevy{--hv:#1e8fff;--hv-bg:#000;--hv-text:#fff;--hv-dim:#8e8e93;--hv-line:#2c2c2e}
+#w-hevy .tb{background:var(--hv-bg)}
+.hv{padding:4px 18px 22px;font:15px/1.35 var(--font);color:var(--hv-text)}
+.hv-kicker{margin:0 0 10px;color:var(--hv-dim);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.hv h1{margin:0;padding:0;font:700 20px/1.2 var(--font);color:var(--hv-text);animation:none}
+.hv-by{margin:6px 0 0;color:var(--hv-dim);font-size:15px}
+.hv-start{display:block;margin:14px 0 22px;padding:10px;border-radius:9px;background:var(--hv);color:#fff;font-weight:600;text-align:center;text-decoration:none}
+.hv-start:hover{filter:brightness(1.1)}
+.hv-sec{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.hv-sec h2{margin:0;font:600 17px/1.2 var(--font);color:var(--hv-text)}
+.hv-sec span{color:var(--hv-dim);font-size:14px}
+.hv-list{list-style:none;margin:0;padding:0}
+.hv-list li{padding:10px 0;border-top:.5px solid var(--hv-line)}
+.hv-name{display:block;color:var(--hv);font-size:16px;font-weight:500}
+.hv-sets{display:block;margin-top:2px;color:var(--hv-dim);font-size:13px}
+.w .hv,.w .hv *{-webkit-user-select:text;user-select:text}
+@media(max-width:760px){.hv{padding:6px 16px 22px}}

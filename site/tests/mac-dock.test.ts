@@ -52,7 +52,7 @@ describe('dock build', () => {
   it('lists the apps in order with a separator before the Trash', () => {
     initDock();
     const kids = [...document.querySelector('.dock')!.children];
-    expect(kids.map((k) => k.tagName === 'HR' ? 'hr' : (k as HTMLElement).dataset.dock)).toEqual(['finder', 'about', 'terminal', 'safari', 'resume', 'music', 'contact', 'hr', 'trash']);
+    expect(kids.map((k) => k.tagName === 'HR' ? 'hr' : (k as HTMLElement).dataset.dock)).toEqual(['finder', 'about', 'terminal', 'safari', 'resume', 'music', 'hevy', 'contact', 'hr', 'trash']);
     expect(btn('about').getAttribute('aria-label')).toBe('Notes: About me');
     expect(btn('about').dataset.name).toBe('Notes');
   });
