@@ -11,12 +11,14 @@ import './windows.css';
 import './finder.css';
 import './dock.css';
 import './music.css';
+import './hevy.css';
 import mail from './local/mail.png';
 import { initAbout } from './about';
 import { initBoot } from './boot';
 import { initDesktop } from './desktop';
 import { initDock } from './dock';
 import { initFinder } from './finder';
+import { initHevy } from './hevy';
 import { initMenubar } from './menubar';
 import { initMusic } from './music';
 import { greet, initNotify } from './notify';
@@ -40,6 +42,7 @@ initQuickLook();
 initNotify();
 initAbout();
 initMusic();
+initHevy();
 
 // Demo buttons type into the terminal, so show it first. Added before main.ts wires the same buttons.
 document.querySelectorAll('button[data-cmd]').forEach((b) => b.addEventListener('click', () => open('terminal', false)));
