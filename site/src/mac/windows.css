@@ -103,9 +103,12 @@
 .about .bio{display:flex;align-items:center;gap:26px;margin:6px 0 22px}
 .about .bio>div{flex:1;min-width:0}
 .about .me{flex:none;width:126px;height:auto;aspect-ratio:3/4;border-radius:18px;object-fit:cover;box-shadow:0 0 0 .5px var(--sep),0 3px 12px rgba(0,0,0,.2);-webkit-user-select:none;user-select:none}
-.about .bio h1{padding:0;font-size:46px;line-height:1.05;letter-spacing:-.025em}
-.about .sub{margin:8px 0 0;color:var(--text-3);font-size:19px}
+.about .bio h1{padding:0;font-size:36px;line-height:1.08;letter-spacing:-.025em}
+.about .sub{margin:8px 0 0;color:var(--text-2);font-size:16.5px;line-height:1.4}
 .about p{margin:0 0 12px}
+/* A narrow About window on a small laptop: shrink the photo and name so what I'm looking for still shows without scrolling. */
+.about{container-type:inline-size}
+@container (max-width:480px){.about .bio{gap:16px}.about .me{width:96px}.about .bio h1{font-size:25px}.about .sub{font-size:14.5px;line-height:1.35}}
 @media(max-width:760px){.about .me{width:88px}.about .bio{gap:16px}.about .bio h1{font-size:32px}.about .sub{font-size:16px}}
 .about a{color:var(--accent)}
 .about h2{clear:both;margin:20px 0 8px;font:600 13px/1.3 var(--font);color:var(--text-3)}
@@ -113,8 +116,8 @@
 .about .xp li{padding:9px 0;border-top:.5px solid var(--sep)}
 .about .xp b{color:var(--text);font-weight:600}
 .about .xp span{color:var(--text-3);font-size:13px;white-space:nowrap;margin-left:6px}
-/* "More below": a quiet hint beside the name while the note is cut off. */
-.about .more{flex:none;align-self:flex-end;display:inline-flex;align-items:center;gap:6px;margin:0 0 4px auto;padding:5px 11px 5px 13px;border-radius:99px;background:var(--fill);color:var(--text-3);font:500 12.5px/1 var(--font);cursor:default;-webkit-user-select:none;user-select:none}
+/* "More below": a quiet arrow beside the name while the note is cut off. The words are for screen readers, so the name gets the width. */
+.about .more{flex:none;align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 0 4px auto;padding:0;border-radius:99px;background:var(--fill);color:var(--text-3);font-size:0;cursor:default;-webkit-user-select:none;user-select:none}
 .about .more:hover{background:var(--fill-hover);color:var(--text-2)}
 .about .more svg{animation:more-nudge 1.8s ease-in-out infinite}
 @keyframes more-nudge{0%,60%,100%{transform:none}30%{transform:translateY(3px)}}

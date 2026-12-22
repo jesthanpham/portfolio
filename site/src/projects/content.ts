@@ -88,7 +88,7 @@ export const PROJECTS: Project[] = [
       'It cleans the messy text and works out who is who. The files give names, not IDs, and some fighters share a name.',
       // README:64-65, :70 header contract, shrink guard, checks
       'Automatic checks flag bad data. A file that comes back much smaller than last time is refused, so the good data stays.',
-      // README:9 every ridge traces back to a row; :98-111 print drawn from stats
+      // docs/pipeline.md "How a print is drawn": print drawn from stats
       'Each print is drawn from the fighter’s real fight stats.',
     ],
     built: [
@@ -114,7 +114,7 @@ export const PROJECTS: Project[] = [
     id: 'noseetranspo',
     name: 'NoSeeTranspo',
     // ottawa-transit-reliability/README.md:7-9 collects live feed, compares with schedule; :13 not affiliated
-    what: 'A website built to measure how late Ottawa’s buses and trains run. It works out arrival times from OC Transpo’s public GPS data and compares them with the timetable. It is not connected to OC Transpo.',
+    what: 'A website built to measure how late Ottawa’s buses run. It works out arrival times from OC Transpo’s public GPS data and compares them with the timetable. It is not connected to OC Transpo.',
     how: [
       // README:7, :34 collector every minute
       'Every minute, a small program saves the latest vehicle positions.',

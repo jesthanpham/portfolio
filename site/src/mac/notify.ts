@@ -88,7 +88,7 @@ export function notify(opts: Opts): () => void {
 export function greet(icon?: string) {
   try { if (sessionStorage.getItem('greeted')) return; sessionStorage.setItem('greeted', '1'); } catch { /* private mode: still show once per load */ }
   setTimeout(() => {
-    notify({ app: 'Benz Pham', title: 'Looking for Summer 2027 Internships', body: 'PLEASE PLEASE PLEASE', icon, action: () => open('contact') });
+    notify({ app: 'Benz Pham', title: 'Looking for Summer 2027 Internships', body: 'Software or data engineering. Click to get in touch.', icon, action: () => open('contact') });
   }, 1800);
   setTimeout(() => {
     notify({ app: 'Benz Pham', title: 'Pro tip', body: 'Double-click a project folder to open it. The magnifying glass up top searches.', icon, action: () => open('finder') });
