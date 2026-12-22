@@ -114,7 +114,7 @@ export const PROJECTS: Project[] = [
     id: 'noseetranspo',
     name: 'NoSeeTranspo',
     // ottawa-transit-reliability/README.md:7-9 collects live feed, compares with schedule; :13 not affiliated
-    what: 'A website built to measure how late Ottawa’s buses and trains run. It works out arrival times from OC Transpo’s public GPS data and compares them with the timetable. It is not connected to OC Transpo.',
+    what: 'A website built to measure how late Ottawa’s buses run. It works out arrival times from OC Transpo’s public GPS data and compares them with the timetable. It is not connected to OC Transpo.',
     how: [
       // README:7, :34 collector every minute
       'Every minute, a small program saves the latest vehicle positions.',
