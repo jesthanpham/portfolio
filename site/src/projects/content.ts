@@ -88,7 +88,7 @@ export const PROJECTS: Project[] = [
       'It cleans the messy text and works out who is who. The files give names, not IDs, and some fighters share a name.',
       // README:64-65, :70 header contract, shrink guard, checks
       'Automatic checks flag bad data. A file that comes back much smaller than last time is refused, so the good data stays.',
-      // README:9 every ridge traces back to a row; :98-111 print drawn from stats
+      // docs/pipeline.md "How a print is drawn": print drawn from stats
       'Each print is drawn from the fighter’s real fight stats.',
     ],
     built: [
