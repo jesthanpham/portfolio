@@ -30,6 +30,12 @@ describe('home page head', () => {
     expect(doc.head.querySelector('link[rel="icon"]')!.getAttribute('href'))
       .toBe(h.head.querySelector('link[rel="icon"]')!.getAttribute('href'));
   });
+  it('describes Benz as a Person in valid JSON-LD', () => {
+    const p = JSON.parse(doc.head.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(p).toMatchObject({ '@context': 'https://schema.org', '@type': 'Person', name: 'Benz Pham', url: 'https://benzpham.com/' });
+    expect(p.affiliation.name).toBe('Carleton University');
+    for (const u of p.sameAs) expect(hrefs, u).toContain(u);
+  });
   it('has theme-color for light and dark, and color-scheme', () => {
     expect(doc.head.querySelector('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).not.toBeNull();
     expect(doc.head.querySelector('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).not.toBeNull();
@@ -46,6 +52,13 @@ describe('home page head', () => {
   });
   it('still loads the desktop as a module', () => {
     expect(doc.querySelector('script[type="module"][src="/src/mac/mac.ts"]')).not.toBeNull();
+  });
+});
+
+describe('Projects window as served', () => {
+  it('links to every project without needing the script', () => {
+    const served = [...doc.querySelectorAll('#grid a')].map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(served).toEqual(PROJECTS.map((p) => [p.name, p.links[0].href]));
   });
 });
 
