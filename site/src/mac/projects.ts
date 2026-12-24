@@ -65,6 +65,7 @@ function projectWindow(p: Project): HTMLElement {
 
 export function initProjects() {
   const grid = $('#grid');
+  grid.replaceChildren(); // drops the plain links served for search engines (index.html)
   for (const p of PROJECTS) {
     $('#desk').append(projectWindow(p));
     // Finder items open with a double-click (see finder.ts), so no data-open here.
