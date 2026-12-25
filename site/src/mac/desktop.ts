@@ -8,13 +8,6 @@ export interface Sel { kind: SelKind; id: string }
 
 const SOURCE = 'https://github.com/jesthanpham/portfolio';
 
-/** What one click on an icon should do. Touch has no double-click, and a detail of 0 is a keyboard or screen reader "click". */
-export function clickAction(pointerType: string | undefined, detail: number): 'select' | 'open' {
-  if (pointerType === 'touch') return 'open';
-  if (detail === 0 || detail >= 2) return 'open';
-  return 'select';
-}
-
 type Rect = { left: number; top: number; width: number; height: number };
 
 /**
@@ -45,9 +38,6 @@ export function navigate(rects: Rect[], from: number, key: string): number {
   return best;
 }
 
-let hinted = false; // the "Double-click to open" hint shows once per visit
-try { hinted = sessionStorage.getItem('mac-dblhint') === '1'; } catch { /* storage blocked */ }
-
 export interface SelectionOpts {
   root: HTMLElement;
   items: () => HTMLElement[];
@@ -60,13 +50,10 @@ export interface Selection {
   current: () => HTMLElement | null;
 }
 
-/** Click selects, double-click / Enter / tap opens, arrows move, Space quick-looks. Used by the desktop and the Finder. */
+/** One click, tap or Enter opens (a visitor should never have to guess at a double-click); arrows move the selection, Space quick-looks. Used by the desktop and the Finder. */
 export function wireSelection(o: SelectionOpts): Selection {
   let cur: HTMLElement | null = null;
-  let pointer = 'mouse';
-  let timer = 0;
   const itemOf = (t: EventTarget | null) => o.items().find((i) => i.contains(t as Node)) ?? null;
-  const clearHint = () => { clearTimeout(timer); o.root.querySelectorAll('.hint').forEach((h) => h.remove()); };
 
   const roving = () => {
     const all = o.items();
@@ -74,7 +61,6 @@ export function wireSelection(o: SelectionOpts): Selection {
     for (const i of all) i.tabIndex = i === stop ? 0 : -1;
   };
   const select = (item: HTMLElement | null, focus = true) => {
-    if (cur !== item) clearHint();
     cur = item;
     for (const i of o.items()) {
       i.classList.toggle('sel', i === item);
@@ -83,38 +69,14 @@ export function wireSelection(o: SelectionOpts): Selection {
     roving();
     if (item && focus) item.focus({ preventScroll: true });
   };
-  const openItem = (item: HTMLElement) => { clearHint(); select(item, false); o.open(item); };
+  const openItem = (item: HTMLElement) => { select(item, false); o.open(item); };
   const quickLook = (item: HTMLElement) => {
     select(item);
     document.dispatchEvent(new CustomEvent('quicklook', { detail: o.detail(item) }));
   };
-  const hint = (item: HTMLElement) => {
-    timer = window.setTimeout(() => {
-      if (hinted || cur !== item || !item.isConnected) return;
-      hinted = true;
-      try { sessionStorage.setItem('mac-dblhint', '1'); } catch { /* ignore */ }
-      const h = document.createElement('span');
-      h.className = 'hint';
-      h.setAttribute('aria-hidden', 'true');
-      h.textContent = 'Double-click to open';
-      item.append(h);
-      timer = window.setTimeout(clearHint, 2600); // it must not linger once the pointer has moved on
-    }, 900);
-  };
-
-  // The hint belongs to the pointer being on the item: it goes as soon as the pointer leaves it.
-  o.root.addEventListener('pointerout', (e) => {
-    const from = itemOf(e.target);
-    if (from && !(e.relatedTarget && from.contains(e.relatedTarget as Node))) clearHint();
-  });
-  o.root.addEventListener('pointerdown', (e) => { pointer = e.pointerType || 'mouse'; });
   o.root.addEventListener('click', (e) => {
     const item = itemOf(e.target);
-    if (!item) return;
-    if (clickAction(pointer, e.detail) === 'open') { openItem(item); return; }
-    select(item);
-    clearHint();
-    hint(item);
+    if (item && e.detail < 2) openItem(item); // the second click of a double-click must not open it twice
   });
   o.root.addEventListener('keydown', (e) => {
     const item = itemOf(e.target);

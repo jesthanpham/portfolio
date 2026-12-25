@@ -8,7 +8,7 @@ const el = (t: string, c?: string, x?: string) => {
   return e;
 };
 
-const HINTS = ['type help', 'type about me', 'type mocha me'];
+const HINTS = ['type help', 'type about me', 'type contact me', 'type mocha me'];
 const HINT_MS = 2500;
 /** Older lines are dropped, so a long visit doesn't slow the page down. */
 const MAX_LINES = 600;
@@ -23,7 +23,16 @@ export function mountTerminal(registry: Registry) {
   const ps = () => (pr.firstElementChild?.textContent ?? '') + ' ';
 
   function addLine(cls: string, text: string) {
-    log.append(el('div', 'out ' + cls, text));
+    const line = el('div', 'out ' + cls, text);
+    // A "link" line is a padded label, then an address: the address becomes a real link (an email opens the mail app).
+    const m = cls === 'link' ? /^(.*? {2,})(\S+)$/.exec(text) : null;
+    if (m) {
+      const a = el('a', undefined, m[2]) as HTMLAnchorElement;
+      a.href = m[2].includes('@') ? `mailto:${m[2]}` : `https://${m[2]}`;
+      if (!m[2].includes('@')) { a.target = '_blank'; a.rel = 'noopener'; }
+      line.replaceChildren(m[1], a);
+    }
+    log.append(line);
     while (log.childElementCount > MAX_LINES) log.firstElementChild!.remove();
     log.scrollTop = log.scrollHeight;
   }

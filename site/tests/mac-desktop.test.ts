@@ -9,7 +9,7 @@ vi.mock('../src/mac/wm', () => ({ open: h.open, reset: h.reset }));
 vi.mock('../src/mac/menu', () => ({ popup: h.popup }));
 vi.mock('../src/mac/theme', () => ({ getTheme: () => 'light', toggleTheme: h.toggleTheme }));
 
-import { clickAction, initDesktop, navigate, selected } from '../src/mac/desktop';
+import { initDesktop, navigate, selected } from '../src/mac/desktop';
 
 const HTML = `<main id="desk"><div class="icons">
 <button type="button" data-kind="resume" data-id="resume"><span>Resume</span></button>
@@ -33,16 +33,6 @@ beforeEach(() => {
   initDesktop();
 });
 
-describe('clickAction', () => {
-  it('select on a single mouse click, open on double, touch or keyboard click', () => {
-    expect(clickAction('mouse', 1)).toBe('select');
-    expect(clickAction('mouse', 2)).toBe('open');
-    expect(clickAction('pen', 1)).toBe('select');
-    expect(clickAction('touch', 1)).toBe('open');
-    expect(clickAction('mouse', 0)).toBe('open');
-  });
-});
-
 describe('navigate', () => {
   const r = (left: number, top: number) => ({ left, top, width: 50, height: 50 });
   const flat = { left: 0, top: 0, width: 0, height: 0 };
@@ -63,17 +53,25 @@ describe('navigate', () => {
 });
 
 describe('desktop icons', () => {
-  it('single click selects and does not open', () => {
+  it('a single click selects and opens', () => {
     click(icon('resume'));
     expect(icon('resume').classList.contains('sel')).toBe(true);
     expect(icon('resume').getAttribute('aria-selected')).toBe('true');
-    expect(h.open).not.toHaveBeenCalled();
+    expect(h.open).toHaveBeenCalledWith('resume');
     expect(selected()).toEqual({ kind: 'resume', id: 'resume' });
   });
-  it('double click opens', () => {
+  it('a double click opens only once', () => {
     click(icon('finder'), 1);
     click(icon('finder'), 2);
+    expect(h.open).toHaveBeenCalledTimes(1);
     expect(h.open).toHaveBeenCalledWith('finder');
+  });
+  it('shows no "Double-click to open" hint', () => {
+    vi.useFakeTimers();
+    click(icon('resume'));
+    vi.advanceTimersByTime(3000);
+    expect(document.querySelectorAll('.hint').length).toBe(0);
+    vi.useRealTimers();
   });
   it('a touch tap opens at once', () => {
     click(icon('resume'), 1, 'touch');
@@ -115,20 +113,6 @@ describe('desktop icons', () => {
   it('Space elsewhere is left alone', () => {
     const e = key(document.getElementById('inw')!, ' ');
     expect(e.defaultPrevented).toBe(false);
-  });
-  it('shows "Double-click to open" once after a lone click', () => {
-    vi.useFakeTimers();
-    click(icon('resume'));
-    vi.advanceTimersByTime(950);
-    expect(icon('resume').querySelector('.hint')?.textContent).toBe('Double-click to open');
-    icon('resume').dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
-    expect(document.querySelectorAll('.hint').length).toBe(0); // gone as soon as the pointer leaves
-    vi.advanceTimersByTime(3000);
-    expect(document.querySelectorAll('.hint').length).toBe(0); // it does not linger
-    click(icon('finder'));
-    vi.advanceTimersByTime(950);
-    expect(document.querySelectorAll('.hint').length).toBe(0); // only once per session
-    vi.useRealTimers();
   });
 });
 
