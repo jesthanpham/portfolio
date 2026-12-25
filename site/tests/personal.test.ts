@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { about } from '../src/commands/about';
+import { CONTACT, contact } from '../src/commands/contact';
 import { createMochaCommand, MOCHA_PHOTOS } from '../src/commands/mocha';
 import { createRegistry } from '../src/commands';
 import { stickPhoto } from '../src/terminal/photo';
@@ -64,13 +65,27 @@ describe('mocha me', () => {
   });
 });
 
+describe('contact', () => {
+  it('prints the email, LinkedIn and GitHub, as "contact" or "contact me"', async () => {
+    for (const line of ['contact', 'contact me']) {
+      const text = await run(new Registry().register(contact), line);
+      for (const s of ['benzjpham@gmail.com', 'linkedin.com/in/benzjpham', 'github.com/jesthanpham']) expect(text).toContain(s);
+    }
+  });
+  it('matches the Contact window on the page', () => {
+    const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+    const shown = [...page.querySelectorAll('#w-contact dd a')].map((a) => a.textContent);
+    expect(CONTACT.map(([, v]) => v)).toEqual(shown);
+  });
+});
+
 it('help lists both commands', async () => {
   const text = await run(createRegistry(), 'help');
   expect(text).toContain('about me');
   expect(text).toContain('mocha me');
 });
 
-it('help colors only the two fun commands', async () => {
+it('help colors only the personal commands', async () => {
   const fun: string[] = [];
   const t = new Terminal({
     registry: createRegistry(),
@@ -79,7 +94,7 @@ it('help colors only the two fun commands', async () => {
     sink: { add: (c, text) => void (c === 'fun' && fun.push(text)), clear: () => {} },
   });
   await t.run('help');
-  expect(fun.map((l) => l.split(/ {2,}/)[0])).toEqual(['about me', 'mocha me']);
+  expect(fun.map((l) => l.split(/ {2,}/)[0])).toEqual(['about me', 'contact me', 'mocha me']);
 });
 
 describe('stickPhoto', () => {

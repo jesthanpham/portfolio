@@ -95,20 +95,30 @@
  .w .lab .ttabs button{padding:6px 8px 5px}
  .w .lab .acts button{padding:3px 9px}
 }
-/* A project's live site, as its address, at the top of its window. */
-.w .psite{margin:2px 0 14px;font-size:15px;font-weight:500}
-.w .psite a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
-.w .psite a:hover{text-decoration:underline}
+/* Project windows open with the proof: a picture of the live site, the result in one line, then the ways in. */
+.w .pshot{display:block;margin:4px 0 16px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep),0 4px 14px rgba(0,0,0,.14)}
+.w .pshot img{display:block;width:100%;height:auto}
+.w .pshot:hover{filter:brightness(1.04)}
+.w .plead{margin:4px 0 12px;font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.w .pacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 20px}
+.w .pacts a{padding:7px 16px;border-radius:99px;background:var(--fill);color:var(--text);font-size:14px;font-weight:500;text-decoration:none}
+.w .pacts a:hover{background:var(--fill-hover)}
+.w .pacts a.go{background:#0071e3;color:#fff}.w .pacts a.go:hover{background:#005bb8}
+.w .pacts a.go::after{content:" \2197"}
+/* Window buttons: a ring for keyboard focus (the dots are too small for the shared inset ring to show). */
+.w .lights .tl:focus-visible{outline:0;box-shadow:0 0 0 2px var(--win),0 0 0 4.5px var(--accent)} /* specific enough to beat the dark theme's own shadow on .tl */
 /* About me: a tall photo on the left, the note beside it. */
-.about .bio{display:flex;align-items:center;gap:26px;margin:6px 0 22px}
+/* The photo, name and ask fill the window as it opens, so the note under them starts below the fold and no line is ever cut in half. */
+.about .bio{position:relative;display:flex;align-items:center;gap:26px;margin:6px 0 22px;min-height:100%}
 .about .bio>div{flex:1;min-width:0}
 .about .me{flex:none;width:126px;height:auto;aspect-ratio:3/4;border-radius:18px;object-fit:cover;box-shadow:0 0 0 .5px var(--sep),0 3px 12px rgba(0,0,0,.2);-webkit-user-select:none;user-select:none}
 .about .bio h1{padding:0;font-size:36px;line-height:1.08;letter-spacing:-.025em}
-.about .sub{margin:8px 0 0;color:var(--text-2);font-size:16.5px;line-height:1.4}
+.about .sub{margin:8px 0 0;color:var(--text);font-size:16.5px;font-weight:500;line-height:1.4}
+.about .sub.ask{margin-top:5px;color:var(--text-2);font-size:15px;font-weight:400}
 .about p{margin:0 0 12px}
 /* A narrow About window on a small laptop: shrink the photo and name so what I'm looking for still shows without scrolling. */
 .about{container-type:inline-size}
-@container (max-width:480px){.about .bio{gap:16px}.about .me{width:96px}.about .bio h1{font-size:25px}.about .sub{font-size:14.5px;line-height:1.35}}
+@container (max-width:480px){.about .bio{gap:16px}.about .me{width:96px}.about .bio h1{font-size:25px}.about .sub{font-size:14.5px;line-height:1.35}.about .sub.ask{font-size:13.5px}}
 @media(max-width:760px){.about .me{width:88px}.about .bio{gap:16px}.about .bio h1{font-size:32px}.about .sub{font-size:16px}}
 .about a{color:var(--accent)}
 .about h2{clear:both;margin:20px 0 8px;font:600 13px/1.3 var(--font);color:var(--text-3)}
@@ -116,9 +126,9 @@
 .about .xp li{padding:9px 0;border-top:.5px solid var(--sep)}
 .about .xp b{color:var(--text);font-weight:600}
 .about .xp span{color:var(--text-3);font-size:13px;white-space:nowrap;margin-left:6px}
-/* "More below": a quiet arrow beside the name while the note is cut off. The words are for screen readers, so the name gets the width. */
-.about .more{flex:none;align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 0 4px auto;padding:0;border-radius:99px;background:var(--fill);color:var(--text-3);font-size:0;cursor:default;-webkit-user-select:none;user-select:none}
-.about .more:hover{background:var(--fill-hover);color:var(--text-2)}
+/* "More": a labelled pill in the corner while the rest of the note is below the fold. */
+.about .more{position:absolute;right:-18px;bottom:-12px;display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 12px;border-radius:99px;background:var(--fill);color:var(--text-2);font:500 12px/1.3 var(--font);cursor:default;-webkit-user-select:none;user-select:none}
+.about .more:hover{background:var(--fill-hover);color:var(--text)}
 .about .more svg{animation:more-nudge 1.8s ease-in-out infinite}
 @keyframes more-nudge{0%,60%,100%{transform:none}30%{transform:translateY(3px)}}
 @media(prefers-reduced-motion:reduce){.about .more svg{animation:none}}

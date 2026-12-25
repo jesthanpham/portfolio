@@ -1,5 +1,6 @@
 // The Finder window: toolbar controls (back/forward, view switcher), icon and list views, status bar, and item selection.
 import { PROJECTS } from '../projects/content';
+import { projectLink } from './projects';
 import { wireSelection, type Selection, type Sel } from './desktop';
 import { open } from './wm';
 import { phone } from './dom';
@@ -80,7 +81,8 @@ export function initFinder() {
     open: go,
     detail: (i) => ({ kind: 'project', id: i.dataset.id! }),
     menu: (i) => {
-      const link = PROJECTS.find((p) => p.id === i.dataset.id)?.links[0]?.href;
+      const p = PROJECTS.find((x) => x.id === i.dataset.id);
+      const link = p && projectLink(p);
       return [
         { label: 'Open', run: () => go(i) },
         { label: 'Quick Look', run: () => look(i) },

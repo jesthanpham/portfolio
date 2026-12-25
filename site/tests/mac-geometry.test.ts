@@ -52,10 +52,21 @@ describe('the starting windows do not overlap', () => {
     expect(home('terminal', 1280, 640).h).toBeGreaterThanOrEqual(200);
   });
   it('pins the 1440x900 layout', () => {
-    expect(home('about', 1440, 900)).toEqual({ x: 54, y: 58, w: 700, h: 246 });
-    expect(home('terminal', 1440, 900)).toEqual({ x: 54, y: 328, w: 700, h: 440 });
-    expect(home('finder', 1440, 900)).toEqual({ x: 786, y: 58, w: 520, h: 416 });
-    expect(home('music', 1440, 900)).toEqual({ x: 786, y: 490, w: 520, h: 278 }); // under Projects, level with the terminal
+    expect(home('about', 1440, 900)).toEqual({ x: 54, y: 58, w: 619, h: 246 });
+    expect(home('terminal', 1440, 900)).toEqual({ x: 54, y: 328, w: 619, h: 440 });
+    expect(home('finder', 1440, 900)).toEqual({ x: 705, y: 58, w: 605, h: 560 });
+  });
+  it('makes Projects the biggest window on the desk', () => {
+    for (const [vw, vh] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+      const area = (id: string) => { const b = home(id, vw, vh); return b.w * b.h; };
+      expect(area('finder'), `${vw}x${vh}`).toBeGreaterThan(area('terminal'));
+      expect(area('finder'), `${vw}x${vh}`).toBeGreaterThan(area('about'));
+    }
+  });
+  it('opens a project beside the Projects list, not on top of it', () => {
+    for (const [vw, vh] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+      for (const p of PROJECTS) expect(overlaps(home(p.id, vw, vh), home('finder', vw, vh)), `${p.id} at ${vw}x${vh}`).toBe(false);
+    }
   });
 });
 

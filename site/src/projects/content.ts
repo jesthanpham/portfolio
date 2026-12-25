@@ -6,7 +6,11 @@ export interface Tech { name: string; does: string }
 export interface ProjectLink { label: string; href: string }
 export interface Project {
   id: string
+  /** The project's own link on this site: benzpham.com/#<slug>. */
+  slug: string
   name: string
+  /** One line of proof, shown under the name before anything is opened. */
+  result: string
   what: string
   how: string[]
   built: Tech[]
@@ -16,8 +20,10 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: 'ledger',
+    slug: 'payments-ledger',
     name: 'Payments Ledger',
     // payments-ledger/README.md:3-4 (small bank backend), :13 (simulation, no real money), :6 (crash result)
+    result: 'Force-quit 200 times mid-payment. $0 lost.',
     what: 'A small bank program that moves pretend money between accounts. It is built so that no cent is lost or paid twice, even if the program is killed in the middle of a payment.',
     how: [
       // README:22-23 one transaction: money, history and request ID saved together
@@ -49,8 +55,10 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'qpc',
+    slug: 'query-cost-predictor',
     name: 'Query Cost Predictor',
     // query-price-check/README.md:3-6 predicts cost before sending; :61-62 Shopify limits apps by points
+    result: 'Exact cost on 353 of 361 requests it had never seen.',
     what: 'A tool for people who build apps on Shopify. Shopify limits how much work an app can ask for, counted in points. This tool tells you what a request will cost before you send it, and which parts cost the most.',
     how: [
       // README:94-103 reads .graphql files and queries written inside code
@@ -78,8 +86,10 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'fighterprints',
+    slug: 'fighterprints',
     name: 'Fighterprints',
     // ufc-fingerprints/README.md:5, :117-121 pick two fighters, see prints and a style match
+    result: 'Every UFC fighter’s career, drawn as a fingerprint.',
     what: 'A website that draws each UFC fighter’s career as a fingerprint. You pick two fighters and see their prints and how alike their fighting styles are.',
     how: [
       // README:7, :30, :62 re-runs every Sunday; downloads public fight history
@@ -112,11 +122,15 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'noseetranspo',
+    slug: 'noseetranspo',
     name: 'NoSeeTranspo',
     // ottawa-transit-reliability/README.md:7-9 collects live feed, compares with schedule; :13 not affiliated
+    result: '67% of buses on time on Dec 23. Route 7 averages 7.2 min late.',
     what: 'A website built to measure how late Ottawa’s buses run. It works out arrival times from OC Transpo’s public GPS data and compares them with the timetable. It is not connected to OC Transpo.',
     how: [
       // README:7, :34 collector every minute
+      // noseetranspo.benzpham.com/data/summary.json and routes.json, read 2026-12-25 (5 full days, Dec 18 to 23)
+      'On December 23, 2026 it timed 28,313 arrivals. 67% were on time, and buses ran 2.4 minutes late on average. Route 7 (Carleton to St-Laurent) averaged 7.2 minutes late. That is from only 5 full days of data so far.',
       'Every minute, a small program saves the latest vehicle positions.',
       // README:8-9, :35-36 compares with the schedule in effect that day
       'Once a day, it compares where vehicles really were with that day’s timetable.',
@@ -146,8 +160,10 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'card',
+    slug: 'membership-card',
     name: 'Digital Membership Card',
     // acac/README.md:3-7 replaces plastic cards for about 150 members; built, tested, launching January 2027
+    result: 'Replaces plastic cards for about 150 members. Launches January 2027.',
     what: 'A digital membership card for the Asian Canadians Association Carleton. It will replace the club’s plastic cards for about 150 members. It is built and passes its automatic tests. Next come tests on real phones, then launch in January 2027.',
     how: [
       // README:16, :19-20 sign up from a QR code in the browser, selfie

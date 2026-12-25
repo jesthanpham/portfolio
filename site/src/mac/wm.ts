@@ -236,9 +236,6 @@ export function reset() {
   minimised.clear();
   before.clear();
   for (const w of wins) { w.hidden = true; w.style.pointerEvents = ''; }
-  // Music sits under Projects when the screen has room for that column (geometry.ts); otherwise it stays in the dock.
-  const b = document.getElementById('w-music') ? home('music', innerWidth, innerHeight) : undefined, f = home('finder', innerWidth, innerHeight);
-  if (b && b.x === f.x && b.y > f.y) open('music', false);
   for (const id of ['terminal', 'finder', 'about']) open(id, false);
   changed();
 }

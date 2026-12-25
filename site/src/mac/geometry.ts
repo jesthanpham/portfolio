@@ -22,7 +22,7 @@ export function home(id: string, vw: number, vh: number): Box {
   const x = Math.round(W * 0.0375), y = MENU + 28;
   const k = clamp(W / 1440, 1, 1.3); // bigger windows on big screens
   const stacked = W < 1000 && vh > 900; // a tablet held upright: Projects goes under the terminal
-  const w = stacked ? W - x - 130 : Math.round(Math.min(760 * k, Math.max(400, W * (W < 1250 ? 0.43 : 0.486))));
+  const w = stacked ? W - x - 130 : Math.round(Math.min(660 * k, Math.max(400, W * 0.43)));
   let aboutH = 246; // just the photo and name; the rest of the note scrolls // tall enough for the photo and most of the note
   // On a short screen About gives up height so the terminal still gets a usable one below it.
   let ty = Math.max(MENU + 8, Math.min(y + aboutH + 24, floor - 270));
@@ -32,28 +32,27 @@ export function home(id: string, vw: number, vh: number): Box {
     ty = Math.min(y + aboutH + 24, floor - 120);
   }
   const rx = x + w + 32;
-  const rw = Math.max(240, Math.round(Math.min(520 * k, W - rx - (W >= 1000 ? 130 : 20))));
-  // Right-hand column: Projects on top, Music under it, ending level with the terminal. Needs room for both.
-  const GAP = 16, MUSIC_MIN = 250, FINDER_MIN = 300;
+  // Right-hand column: Projects, the biggest window on the desk. It ends level with the terminal when there is room.
+  const rw = Math.max(240, Math.round(Math.min(640 * k, W - rx - (W >= 1000 ? 130 : 20))));
   const bottom = ty + Math.round(Math.min(440 * k, floor - ty)); // the terminal's bottom edge
-  const side = !stacked && rw >= 440 && bottom - y >= FINDER_MIN + GAP + MUSIC_MIN;
-  const finderH = Math.round(Math.min(430 * k, bottom - y - GAP - Math.min(290 * k, Math.max(MUSIC_MIN, (bottom - y - GAP) * 0.4))));
   if (index >= 0 && stacked) return { x: 60 + index * 14, y: y + 60 + index * 14, w: W - 190, h: 600 };
-  if (index >= 0) return { x: rx - 12 + index * 14, y: y + index * 14, w: Math.max(240, Math.min(rw, W - rx - 60)), h: Math.max(200, Math.min(600, floor - y - index * 14)) };
+  // A project opens over the left column, so the Projects list beside it stays in view. Its "Try it" buttons sit at the
+  // top, over About, and stay visible when the terminal comes forward underneath them.
+  // Each one sits a full cascade step in from About and from the last, and they all end at the column's right edge.
+  const step = (index + 1) * 26;
+  if (index >= 0) return { x: x + step, y: y + step, w: Math.max(240, w - step), h: Math.max(200, Math.min(600, floor - y - step)) };
   switch (id) {
     case 'about': return { x, y, w, h: aboutH };
     case 'terminal': return { x, y: ty, w, h: Math.round(Math.min(stacked ? 290 : 440 * k, floor - ty)) };
     case 'finder': if (stacked) return { x, y: y + aboutH + 338, w, h: floor - y - aboutH - 338 };
-      if (side) return { x: rx, y, w: rw, h: finderH };
-      return { x: rx, y: y + 60, w: rw, h: Math.round(Math.min(430 * k, floor - y - 60)) };
+      return { x: rx, y, w: rw, h: Math.round(Math.min(560 * k, bottom - y)) };
     case 'resume': return { x: Math.round((W - Math.min(760, W - 80)) / 2), y: MENU + 12, w: Math.min(760, W - 80), h: floor - MENU - 12 };
     case 'safari': { // a browser-sized window, cascaded below and right of the default three
       const sx = Math.round(W * 0.1), sy = MENU + 60;
       const sw = Math.min(clamp(Math.round(W * 0.62), 520, 1100), W - sx - 20);
       return { x: sx, y: sy, w: Math.max(320, sw), h: Math.max(240, Math.min(Math.round(640 * k), floor - sy)) };
     }
-    case 'music': { // under Projects, bottom edge level with the terminal; in the middle when there is no room for that
-      if (side) return { x: rx, y: y + finderH + GAP, w: rw, h: bottom - y - finderH - GAP };
+    case 'music': { // opened from the dock: in the middle of the desk
       const mw = Math.min(640, W - 80), mh = Math.min(330, floor - MENU - 12);
       return { x: Math.round((W - mw) / 2), y: Math.max(MENU + 12, Math.round(vh * 0.3)), w: mw, h: mh };
     }
