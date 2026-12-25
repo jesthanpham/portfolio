@@ -55,6 +55,7 @@ h1,.intro,.links,.try,.more,.contact{animation:rise .6s cubic-bezier(.2,.7,.2,1)
 .chips button:active{transform:scale(.96)}
 .more li a{transition:translate .2s}.more li a:hover{translate:3px 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.out a{color:#6cb6ff;text-underline-offset:2px}
 .good{color:#7ee2a0}.bad{color:#ff8b80}.dim{color:#a9a9ac}.fun{color:#ffcf5c;font-weight:600}
 
 .try{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px;margin-top:36px}

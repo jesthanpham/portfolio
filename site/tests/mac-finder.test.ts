@@ -48,12 +48,12 @@ describe('finder', () => {
     expect(nav.length).toBe(2);
     expect(nav.every((b) => b.disabled)).toBe(true);
   });
-  it('click selects, double click opens the project', () => {
+  it('one click opens the project, and a double click does not open it twice', () => {
     click(item(first));
     expect(item(first).classList.contains('sel')).toBe(true);
-    expect(h.open).not.toHaveBeenCalled();
     expect(selected()).toEqual({ kind: 'project', id: first });
     click(item(first), 2);
+    expect(h.open).toHaveBeenCalledTimes(1);
     expect(h.open).toHaveBeenCalledWith(first);
   });
   it('touch taps open', () => {
@@ -79,7 +79,7 @@ describe('finder', () => {
     document.getElementById('grid')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     expect(selected()).toBeNull();
   });
-  it('right-click: Open, Quick Look, Copy Link of the first link', () => {
+  it('right-click: Open, Quick Look, Copy Link to the project on this site', () => {
     const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     item(first).dispatchEvent(e);
     expect(e.defaultPrevented).toBe(true);
@@ -88,7 +88,7 @@ describe('finder', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     items[3].run();
-    expect(writeText).toHaveBeenCalledWith(PROJECTS[0].links[0].href);
+    expect(writeText).toHaveBeenCalledWith(new URL(`/#${PROJECTS[0].slug}`, location.origin).href);
   });
 });
 
